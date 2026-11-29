@@ -99,9 +99,54 @@ def math_cover():
     return _frame("", "\n".join(body), "#123A4F", NAVY2)
 
 
+def aspen_cover():
+    """Typeset cover (2:3) for the open textbook on process simulation: a process flow diagram
+    (feed -> heater -> reactor -> distillation column, with recycle) under the title."""
+    w, h = 600, 900
+    F = 'font-family="Plus Jakarta Sans,Segoe UI,Helvetica,Arial,sans-serif"'
+    line = 'stroke="#DCE4EC" stroke-width="3" fill="none" stroke-linejoin="round"'
+    arrow = lambda x, y, d="r": (f'<path d="M{x},{y} l-12,-6 v12 z" fill="#DCE4EC"/>' if d == "r" else
+                                 f'<path d="M{x},{y} l-6,-12 h12 z" fill="#DCE4EC"/>' if d == "d" else
+                                 f'<path d="M{x},{y} l-6,12 h12 z" fill="#DCE4EC"/>')
+    pfd = [
+        # feed -> heat exchanger
+        f'<path d="M40,560 H118" {line}/>', arrow(118, 560),
+        f'<circle cx="150" cy="560" r="30" fill="#0F2B46" stroke="{SOFT}" stroke-width="3"/>',
+        f'<path d="M126,575 L138,545 L150,575 L162,545 L174,575" stroke="{SOFT}" stroke-width="2.5" fill="none"/>',
+        # heater -> reactor
+        f'<path d="M180,560 H232" {line}/>', arrow(232, 560),
+        f'<rect x="236" y="500" width="74" height="130" rx="34" fill="{ORANGE}"/>',
+        f'<path d="M273,500 V470" {line}/>', f'<path d="M258,470 h30" stroke="#DCE4EC" stroke-width="3"/>',
+        f'<path d="M248,540 h50 M248,565 h50 M248,590 h50" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>',
+        # reactor -> column
+        f'<path d="M310,600 H350 V560 H392" {line}/>', arrow(392, 560),
+        f'<rect x="396" y="420" width="70" height="290" rx="30" fill="#123A4F" stroke="#9FD3E8" stroke-width="3"/>',
+        *[f'<path d="M406,{y} h50" stroke="#9FD3E8" stroke-opacity=".6" stroke-width="2"/>' for y in range(455, 690, 26)],
+        # distillate and bottoms
+        f'<path d="M431,420 V390 H560" {line}/>', arrow(560, 390),
+        f'<path d="M431,710 V740 H560" {line}/>', arrow(560, 740),
+        # recycle from bottoms back to feed (dashed)
+        f'<path d="M500,740 V790 H90 V572" stroke="{SOFT}" stroke-width="2.5" stroke-dasharray="8 7" fill="none"/>', arrow(90, 574, "u"),
+    ]
+    txt = f"""
+<text x="48" y="92" {F} font-size="17" font-weight="700" letter-spacing="3" fill="{SOFT}">OPEN TEXTBOOK</text>
+<text {F} font-size="45" font-weight="800" fill="#fff"><tspan x="48" y="160">Introduction to</tspan><tspan x="48" y="214">Process Simulation</tspan><tspan x="48" y="268">with Aspen Plus</tspan></text>
+<text x="48" y="318" {F} font-size="26" font-weight="600" fill="{ORANGE}">Instructor's Guide</text>
+<rect x="48" y="826" width="40" height="3" fill="{ORANGE}"/>
+<text x="48" y="858" {F} font-size="19" font-weight="700" fill="#fff">Jude A. Okolie · Brooke E. Rogachuk</text>
+<text x="48" y="884" {F} font-size="14.5" fill="#B8C6D3">University of Oklahoma</text>"""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{NAVY}"/><stop offset="1" stop-color="{NAVY2}"/></linearGradient></defs>
+<rect width="{w}" height="{h}" fill="url(#bg)"/>
+{''.join(pfd)}{txt}
+</svg>
+"""
+
+
 def write_covers(img_dir):
     (img_dir / "cover-engr233.svg").write_text(fluid_cover(), encoding="utf-8")
     (img_dir / "cover-cheg210.svg").write_text(math_cover(), encoding="utf-8")
+    (img_dir / "book-aspen-plus.svg").write_text(aspen_cover(), encoding="utf-8")
 
 
 if __name__ == "__main__":
