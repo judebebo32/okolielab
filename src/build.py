@@ -152,7 +152,7 @@ BOOKS = [("book-ml-thermochemical.jpg","Data-Driven Machine Learning Application
 # open courseware books (GitBook). Cover art is drawn by src/courseware_art.py.
 # (code, title, term, cover svg, url, opening line, scope, includes, texts, modules)
 COURSEBOOKS = [
- ("ENGR 233","Chemical Engineering Fluid Mechanics","Spring 2027","cover-engr233.svg","https://judeokolie.gitbook.io/engr-233-chemical-engineering-fluid-mechanics/",
+ ("ENGR 233","Chemical Engineering Fluid Mechanics","Spring semester","cover-engr233.svg","https://judeokolie.gitbook.io/engr-233-chemical-engineering-fluid-mechanics/",
   "Every chemical plant is, at heart, a network of fluids on the move.",
   "The course moves from fluids at rest to fluids in motion: hydrostatics, Bernoulli and mechanical-energy balances, pipe friction, pumps, momentum balances, dimensional analysis and non-Newtonian flow.",
   ["10 modules","Lecture slides &amp; workbooks","Formula sheet","Self-check on every module","Self-learning guides"],
