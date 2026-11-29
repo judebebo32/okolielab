@@ -158,6 +158,12 @@ COURSEBOOKS = [
   ["10 modules","Lecture slides &amp; workbooks","Formula sheet","Self-check on every module","Self-learning guides"],
   "Textbook: Noel de Nevers, <em>Fluid Mechanics for Chemical Engineers</em>, 3rd ed.",
   ["Introduction to Fluid Mechanics and Fluid Properties","Fluid Statics and Mass Balances","Bernoulli Equation and Mechanical Energy Balance","Bernoulli Applications and Flow Measurement","Laminar and Turbulent Flow","Pipe Friction and Pressure Drop","Piping Systems, Minor Losses and Pumps","Momentum Balances","Applications of Momentum Balances","Dimensional Analysis and Special Fluid Flows"],"All 10 modules"),
+ ("ENGR 240","Science of Materials","with CHEG 240 laboratory","cover-engr240.svg","https://judeokolie.gitbook.io/engr-240-science-of-materials/",
+  "Every engineered product starts with a choice of material.",
+  "Steel or aluminum for a bridge, glass or polymer for a bottle, a ceramic or superalloy for a turbine blade: each choice is a trade-off between properties, processing, cost and environmental impact. The course covers atomic structure and bonding, the structure of metals, ceramics and polymers, alloys and phase diagrams including the Fe–Fe₃C diagram, mechanical and thermal properties, and materials selection, alongside a hands-on laboratory.",
+  ["7 modules","Lecture slides &amp; weekly workbooks","Worksheets &amp; self-checks","5 laboratory experiments","Quizzes &amp; practice questions","Formula sheet"],
+  "Textbooks: Askeland &amp; Wright, <em>The Science and Engineering of Materials</em>, 7th ed.; Callister &amp; Rethwisch, <em>Fundamentals of Materials Science and Engineering</em>.",
+  ["Module 1: Introduction, Atomic Structure and Bonding","Module 2: Structure of Materials: Metals, Ceramics and Polymers","Module 3: Alloys and Phase Diagrams I: Solid Solutions and Isomorphous Systems","Module 4: Alloys and Phase Diagrams II: Eutectic Systems and the Fe–Fe₃C Diagram","Module 5: Mechanical Properties of Materials","Module 6: Thermal Properties of Materials","Module 7: Economic, Environmental and Societal Issues; Materials Selection","Lab CD: Conductivity and Temperature Effects in Metallic and Ionic Solids","Lab B: Binary Alloys: Metallography and Microhardness","Lab J: Tensile Testing of Metals and Polymers","Lab I: Impact Testing of Plastics","Lab H: Cold Work and Recrystallization"],"Modules &amp; labs"),
  ("CHEG 210","Applied Mathematics for Chemical Engineers","Spring 2026","cover-cheg210.svg","https://judeokolie.gitbook.io/cheg-210-applied-math-for-chemical-engineers/",
   "Almost everything a chemical engineer models changes with time or position.",
   "From cooling reactors and draining tanks to heat spreading through a wall, the course covers first- and second-order ordinary differential equations, numerical methods, Laplace transforms, power series, matrices and eigenvalues, and an introduction to partial differential equations.",
@@ -177,11 +183,13 @@ COURSEBOOKS = [
   "Tools: Python, Google Colab, pandas, scikit-learn, Streamlit, LangChain, Hugging Face and GitHub.",
   ["Data Science and Chemical Engineering","Overview of Python Programming","Data Preprocessing","Data Mining and Visualization","Individual Project in Python","Introduction to Machine Learning","Machine Learning Project 1","Generative AI with LangChain","GitHub and Hugging Face","Predicting Pharmaceutical Removal from Wastewater with ML","Team Project Debrief and ML Applications","Team Project Work Week","Ethical Considerations and Accessibility","Wrap-up and Exam Preparation"],"All 14 topics"),
 ]
-COURSEBOOKS_NEXT = ["Material Science","Data Science for Engineering Design"]
+COURSEBOOKS_NEXT = ["Data Science for Engineering Design"]
 
 # news: (img list, date, title, body html, link)
 AICHE_GALLERY = [("aiche26-group.jpg","At the 2026 AIChE Annual Meeting in Minneapolis"),("aiche26-omuhle-poster.jpg","Omuhle Ndhlovu: Comparative Assessment of Biochar and Hydrochar from Food-waste"),("aiche26-reed-muir.jpg","Reed Muir: Influence of Ni and Co Impurities on the CO₂ Capture Performance of Lithium Orthosilicate Derived from Spent Lithium-Ion Batteries"),("aiche26-nyuon-jongkuch.jpg","Jongkuch Nhial Nyuon: Influence of Manganese and Aluminum Impurities on Battery-Derived Li₄SiO₄ for CO₂ Capture"),("aiche26-aiden-beck.jpg","Aiden Beck: Coffee Grounds as Potential Supercapacitor Electrode Material")]
 NEWS = [
+ (["cover-engr240.svg"],"November 2026","Science of Materials joins the Open Courseware",
+  "<em>ENGR 240: Science of Materials</em> is now a free online book. It covers atomic structure and bonding, the structure of metals, ceramics and polymers, phase diagrams, mechanical and thermal properties, and materials selection, with lecture slides, weekly workbooks and the five experiments of the CHEG 240 laboratory. <a href=\"courseware.html\">Browse the Open Courseware \u2192</a>",None),
  (["cover-cheg470.svg","cover-cheg472.svg"],"November 2026","Two more Open Courseware books: Sustainable Energy Systems and Data Science in Chemical Engineering",
   "Two more of Dr. Okolie's Bucknell courses are now free online books: <em>CHEG 470/670: Sustainable Energy Systems</em>, covering energy economics, renewable technologies and life cycle assessment with openLCA, and <em>CHEG 472: Data Science in Chemical Engineering</em>, which runs from first lines of Python to machine learning and generative AI with real chemical engineering datasets. <a href=\"courseware.html\">Browse the Open Courseware \u2192</a>",None),
  (["cover-engr233.svg","cover-cheg210.svg"],"November 2026","Open Courseware: free online course books for ENGR 233 and CHEG 210",
@@ -366,7 +374,7 @@ def build():
     aw=[a.replace(" (listed twice on site)","") for a in aw]
     awards_html="".join(f'<li><b>{E(a.rsplit(" — ",1)[0])}</b> <span class="muted">· {a.rsplit(" — ",1)[1]}</span></li>' for a in aw)
     teach=hero("Teaching, awards &amp; scholarships","Teaching","Teaching philosophy, courses taught across five institutions, workshops, curriculum development, and awards.")+f"""
-<section style="padding-bottom:0"><div class="wrap"><a class="cw-banner" href="courseware.html"><span class="cw-banner-covers">{"".join(f'<img src="img/{b[3]}" alt="">' for b in COURSEBOOKS)}</span><span><span class="tag">New · Open Courseware</span><b>Read my courses as free online books</b><span class="muted">Fluid Mechanics, Applied Mathematics, Sustainable Energy Systems and Data Science in Chemical Engineering are open to everyone, with no sign-in or paywall. More courses are on the way.</span></span><span class="more">Open the bookshelf →</span></a></div></section>
+<section style="padding-bottom:0"><div class="wrap"><a class="cw-banner" href="courseware.html"><span class="cw-banner-covers">{"".join(f'<img src="img/{b[3]}" alt="">' for b in COURSEBOOKS)}</span><span><span class="tag">New · Open Courseware</span><b>Read my courses as free online books</b><span class="muted">Fluid Mechanics, Science of Materials, Applied Mathematics, Sustainable Energy Systems and Data Science in Chemical Engineering are open to everyone, with no sign-in or paywall. More courses are on the way.</span></span><span class="more">Open the bookshelf →</span></a></div></section>
 <section><div class="wrap cols"><div class="prose"><span class="tag">Background</span><h2>How I came to teaching</h2>{tp_bg}</div><div class="prose"><span class="tag">Philosophy</span><h2>Teaching philosophy</h2>{tp_main}</div></div></section>
 <section><div class="wrap"><span class="tag">Courses</span><h2>Courses taught</h2>{courses_html(crs.split(chr(10),1)[1])}</div></section>
 <section id="awards"><div class="wrap"><span class="tag">Recognition</span><h2>Honors, awards &amp; scholarships</h2><ul class="list"><li><b>ACS Committee on Environment and Sustainability (CES) Award for Incorporating Sustainability into Chemical Education</b> <span class="muted">· 2026</span></li><li><b>Encyclopedia Outstanding Contributor Award (MDPI)</b> <span class="muted">· 2023</span></li>{awards_html}</ul></div></section>"""
@@ -379,7 +387,7 @@ def build():
         return f'<a class="{cls}" href="{url}" target="_blank" rel="noopener" aria-label="Open the {code} book"><img src="img/{img}" alt=""><span class="cw-cover-t"><small>{code}</small><b>{title}</b><i>Dr. Jude A. Okolie · Bucknell University</i></span></a>'
     def book(i,b):
         code,title,term,img,url,first,scope,incl,texts,mods,label=b
-        lst="ul" if mods[0].startswith("Week") else "ol"
+        lst="ul" if mods[0].startswith(("Week","Module")) else "ol"
         return f"""<article class="cw-book" id="{re.sub(r'[^a-z0-9]+','',code.lower())}">{cover(b)}
 <div class="cw-book-b"><span class="tag">{code} · {term}</span><h3>{title}</h3><p class="cw-first">“{first}”</p><p class="muted">{scope}</p>
 <ul class="cw-incl">{"".join(f"<li>{x}</li>" for x in incl)}</ul>

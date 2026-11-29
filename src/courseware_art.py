@@ -181,11 +181,61 @@ def data_cover():
     return _frame("", "\n".join(body), "#26254F", NAVY2)
 
 
+def materials_cover():
+    # FCC unit cell in isometric projection (art region y in [40, 370]) and an engineering
+    # stress-strain curve for a ductile metal (schematic): elastic line, offset yield, Hollomon
+    # strain hardening (sigma = K*eps^n) to the UTS at eps = n, then necking to fracture (y in [410, 630]).
+    cx, cy, a = W / 2, 205, 185
+    th, ph = math.radians(32), math.radians(-22)
+    def _rot(x, y, z):
+        vx, vy, vz = x - .5, y - .5, z - .5
+        x1 = vx * math.cos(th) - vy * math.sin(th); y1 = vx * math.sin(th) + vy * math.cos(th)
+        y2 = y1 * math.cos(ph) - vz * math.sin(ph); z2 = y1 * math.sin(ph) + vz * math.cos(ph)
+        return x1, y2, z2
+    P = lambda x, y, z: (cx + _rot(x, y, z)[0] * a, cy - _rot(x, y, z)[2] * a)
+    depth = lambda x, y, z: -_rot(x, y, z)[1]   # larger = nearer the viewer
+    corners = [(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+    faces = [(.5, .5, 0), (.5, .5, 1), (.5, 0, .5), (.5, 1, .5), (0, .5, .5), (1, .5, .5)]
+    far = min(corners, key=lambda c: depth(*c))
+    body = []
+    for p in corners:
+        for q in corners:
+            if p < q and sum(abs(i - j) for i, j in zip(p, q)) == 1:
+                back = far in (p, q)
+                (x1, y1), (x2, y2) = P(*p), P(*q)
+                body.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#9FB6CC" stroke-opacity="{.35 if back else .8}" stroke-width="2" {'stroke-dasharray="6 6"' if back else ''}/>')
+    defs = (f'<radialGradient id="atomC" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFD6B3"/><stop offset=".55" stop-color="{ORANGE}"/><stop offset="1" stop-color="#9A4A0E"/></radialGradient>'
+            f'<radialGradient id="atomF" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#E6F6FC"/><stop offset=".55" stop-color="#9FD3E8"/><stop offset="1" stop-color="#3F7C96"/></radialGradient>')
+    atoms = [(p, "atomC", 22) for p in corners] + [(p, "atomF", 20) for p in faces]
+    for p, g, r in sorted(atoms, key=lambda t: depth(*t[0])):
+        x, y = P(*p)
+        body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="url(#{g})"/>')
+    bx, by, bw, bh = 60, 630, W - 120, 200
+    E, K, n, emax = 20e3, 900.0, 0.22, 0.40   # schematic modulus so the elastic line is visible
+    ey = (K / E) ** (1 / (1 - n))                       # where the elastic line meets the hardening curve
+    e1 = np.linspace(0, ey, 30); e2 = np.linspace(ey, n, 200); e3 = np.linspace(n, 0.36, 120)
+    uts = K * n ** n
+    s3 = uts * (1 - 1.9 * ((e3 - n) / (0.36 - n)) ** 2 * 0.25)
+    eps = np.r_[e1, e2, e3]; sig = np.r_[E * e1, K * e2 ** n, s3]
+    X = lambda e: bx + e / emax * bw
+    Y = lambda s: by - s / (uts * 1.12) * bh
+    eview = lambda e: np.asarray(e)   # stretch the elastic region so it is visible
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx+bw}" y2="{by}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx}" y2="{by-bh}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    o0, o1 = 0.006, 0.006 + 1.15 * K * 0.03 ** n / E
+    body.append(f'<line x1="{X(eview(o0)):.1f}" y1="{Y(0):.1f}" x2="{X(eview(o1)):.1f}" y2="{Y(E*(o1-o0)):.1f}" stroke="#9FD3E8" stroke-width="2" stroke-dasharray="6 5"/>')
+    body.append(f'<path d="{_path(X(eview(eps)), Y(sig))}" fill="none" stroke="{ORANGE}" stroke-width="3.2" stroke-linejoin="round"/>')
+    fx, fy = X(eview(np.array(0.36))), Y(s3[-1])
+    body.append(f'<path d="M{fx-8:.1f},{fy-8:.1f} L{fx+8:.1f},{fy+8:.1f} M{fx+8:.1f},{fy-8:.1f} L{fx-8:.1f},{fy+8:.1f}" stroke="#fff" stroke-width="2.5"/>')
+    return _frame(defs, "\n".join(body), "#2B3445", NAVY2)
+
+
 def write_covers(img_dir):
     (img_dir / "cover-engr233.svg").write_text(fluid_cover(), encoding="utf-8")
     (img_dir / "cover-cheg210.svg").write_text(math_cover(), encoding="utf-8")
     (img_dir / "cover-cheg470.svg").write_text(energy_cover(), encoding="utf-8")
     (img_dir / "cover-cheg472.svg").write_text(data_cover(), encoding="utf-8")
+    (img_dir / "cover-engr240.svg").write_text(materials_cover(), encoding="utf-8")
 
 
 if __name__ == "__main__":
