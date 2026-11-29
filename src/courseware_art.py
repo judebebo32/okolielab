@@ -230,12 +230,57 @@ def materials_cover():
     return _frame(defs, "\n".join(body), "#2B3445", NAVY2)
 
 
+def design_cover():
+    # Polynomial (quadratic) least-squares fit to noisy measurements with its 95% prediction band
+    # (art region y in [50, 350]); below, random two-objective design options with the
+    # non-dominated (Pareto) set highlighted and joined (y in [410, 630]).
+    rng = np.random.default_rng(11)
+    x = np.sort(rng.uniform(0, 10, 46))
+    y = 0.9 + 0.55 * x - 0.035 * x**2 + rng.normal(0, 0.35, x.size)
+    A = np.vander(x, 3)
+    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+    dof = x.size - 3
+    s2 = ((y - A @ coef) ** 2).sum() / dof
+    xg = np.linspace(0, 10, 300); Ag = np.vander(xg, 3)
+    se = np.sqrt(s2 * (1 + np.einsum("ij,jk,ik->i", Ag, np.linalg.inv(A.T @ A), Ag)))
+    fit = Ag @ coef; t = 2.02   # t(0.975, 43)
+    ox, oy, sx = 50, 350, (W - 100) / 10
+    ymin, ymax = min(y.min(), (fit - t*se).min()), max(y.max(), (fit + t*se).max())
+    Y = lambda v: oy - (v - ymin) / (ymax - ymin) * 280
+    X = lambda v: ox + v * sx
+    band = _path(np.r_[X(xg), X(xg[::-1])], np.r_[Y(fit + t*se), Y((fit - t*se)[::-1])])
+    body = [f'<path d="{band} Z" fill="#9FD3E8" fill-opacity=".16" stroke="#9FD3E8" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="5 5"/>',
+            f'<line x1="{ox}" y1="{oy+10}" x2="{W-ox}" y2="{oy+10}" stroke="#DCE4EC" stroke-opacity=".45" stroke-width="2"/>']
+    for a, b in zip(x, y):
+        body.append(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="4.6" fill="{SOFT}" fill-opacity=".85"/>')
+    body.append(f'<path d="{_path(X(xg), Y(fit))}" fill="none" stroke="{ORANGE}" stroke-width="3.4" stroke-linecap="round"/>')
+    # design options: cost (x, minimise) vs. performance loss (minimise), drawn as performance up the y axis
+    n = 70
+    f1 = rng.uniform(0.05, 1, n)
+    f2 = np.clip(0.08 / (f1 + 0.04) + rng.exponential(0.25, n), 0, 1.6)
+    dom = np.array([np.any((f1 <= f1[i]) & (f2 <= f2[i]) & ((f1 < f1[i]) | (f2 < f2[i]))) for i in range(n)])
+    bx, by, bw, bh = 60, 630, W - 120, 200
+    PX = lambda v: bx + v * bw
+    PY = lambda v: by - (1 - v / 1.6) * bh
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx+bw}" y2="{by}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx}" y2="{by-bh}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    pf = np.argsort(f1[~dom]); px, py = f1[~dom][pf], f2[~dom][pf]
+    body.append(f'<path d="{_path(PX(px), PY(py))}" fill="none" stroke="{ORANGE}" stroke-width="2.6" stroke-linejoin="round"/>')
+    for i in range(n):
+        if dom[i]:
+            body.append(f'<circle cx="{PX(f1[i]):.1f}" cy="{PY(f2[i]):.1f}" r="4.4" fill="#9FB6CC" fill-opacity=".45"/>')
+    for a, b in zip(px, py):
+        body.append(f'<circle cx="{PX(a):.1f}" cy="{PY(b):.1f}" r="7" fill="{NAVY}" stroke="{ORANGE}" stroke-width="2.6"/>')
+    return _frame("", "\n".join(body), "#3A2A45", NAVY2)
+
+
 def write_covers(img_dir):
     (img_dir / "cover-engr233.svg").write_text(fluid_cover(), encoding="utf-8")
     (img_dir / "cover-cheg210.svg").write_text(math_cover(), encoding="utf-8")
     (img_dir / "cover-cheg470.svg").write_text(energy_cover(), encoding="utf-8")
     (img_dir / "cover-cheg472.svg").write_text(data_cover(), encoding="utf-8")
     (img_dir / "cover-engr240.svg").write_text(materials_cover(), encoding="utf-8")
+    (img_dir / "cover-cheg472b.svg").write_text(design_cover(), encoding="utf-8")
 
 
 if __name__ == "__main__":
