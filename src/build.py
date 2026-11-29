@@ -2,6 +2,7 @@
 import html, re, pathlib
 from hiring_page import hiring_body
 from cube_pages import build_cube_pages
+from courseware_art import write_covers
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT/"setd-website"
 CONTENT = ROOT/"src"/"content"
@@ -9,7 +10,7 @@ E = html.escape
 
 EMAIL = "jude.okolie@bucknell.edu"
 LINKS = [("Google Scholar","https://scholar.google.com/citations?user=G-_iMkoAAAAJ&hl=en&oi=ao"),("ORCID","https://orcid.org/0000-0001-7506-551X"),("LinkedIn","https://www.linkedin.com/in/judeaokolie/"),("ResearchGate","https://www.researchgate.net/profile/Jude-Okolie")]
-NAV = [("index.html","Home"),("research.html","Research"),("people.html","People"),("facilities.html","Facilities"),("publications.html","Publications"),("teaching.html","Teaching"),("outreach.html","Outreach"),("rubiks-cube.html","Puzzle Corner"),("news.html","News"),("about.html","About &amp; Contact"),("student-hiring.html","Student Hiring")]
+NAV = [("index.html","Home"),("research.html","Research"),("people.html","People"),("facilities.html","Facilities"),("publications.html","Publications"),("teaching.html","Teaching"),("courseware.html","Open Courseware"),("outreach.html","Outreach"),("rubiks-cube.html","Puzzle Corner"),("news.html","News"),("about.html","About &amp; Contact"),("student-hiring.html","Student Hiring")]
 
 def ext(t,u,cls=""):
     c=f' class="{cls}"' if cls else ""
@@ -147,9 +148,29 @@ BOOKS = [("book-ml-thermochemical.jpg","Data-Driven Machine Learning Application
          ("book-lab-at-home.jpg","Lab-at-Home Experiments in Chemistry and Chemical Engineering","J.A. Okolie, U.P. Okoye, with contributions by Maya Fetzer · CRC Press","https://doi.org/10.1201/9781003374503"),
          ("book-biofuel.jpg","Biofuel","Edited by P.U. Okoye, J.A. Okolie, S. Kolisnychenko · Trans Tech Publications","https://doi.org/10.4028/www.scientific.net/978-3-0357-3827-8")]
 
+# open courseware books (GitBook). Cover art is drawn by src/courseware_art.py.
+# (code, title, term, cover svg, url, opening line, scope, includes, texts, modules)
+COURSEBOOKS = [
+ ("ENGR 233","Chemical Engineering Fluid Mechanics","Spring 2027","cover-engr233.svg","https://judeokolie.gitbook.io/engr-233-chemical-engineering-fluid-mechanics/",
+  "Every chemical plant is, at heart, a network of fluids on the move.",
+  "The course moves from fluids at rest to fluids in motion: hydrostatics, Bernoulli and mechanical-energy balances, pipe friction, pumps, momentum balances, dimensional analysis and non-Newtonian flow.",
+  ["10 modules","Lecture slides &amp; workbooks","Formula sheet","Self-check on every module","Self-learning guides"],
+  "Textbook: Noel de Nevers, <em>Fluid Mechanics for Chemical Engineers</em>, 3rd ed.",
+  ["Introduction to Fluid Mechanics and Fluid Properties","Fluid Statics and Mass Balances","Bernoulli Equation and Mechanical Energy Balance","Bernoulli Applications and Flow Measurement","Laminar and Turbulent Flow","Pipe Friction and Pressure Drop","Piping Systems, Minor Losses and Pumps","Momentum Balances","Applications of Momentum Balances","Dimensional Analysis and Special Fluid Flows"]),
+ ("CHEG 210","Applied Mathematics for Chemical Engineers","Spring 2026","cover-cheg210.svg","https://judeokolie.gitbook.io/cheg-210-applied-math-for-chemical-engineers/",
+  "Almost everything a chemical engineer models changes with time or position.",
+  "From cooling reactors and draining tanks to heat spreading through a wall, the course covers first- and second-order ordinary differential equations, numerical methods, Laplace transforms, power series, matrices and eigenvalues, and an introduction to partial differential equations.",
+  ["13 weekly modules","Workbooks","Video lectures","Tests &amp; exams page"],
+  "Texts: Boyce &amp; DiPrima; Rice, Do &amp; Maneval.",
+  ["Introduction to Differential Equations","First-Order Equations: Integrating Factors and Separable Equations","Exact Equations and Integrating Factors","Numerical Methods for First-Order Equations","Second-Order Linear Homogeneous Equations","Second-Order Theorems and the Method of Undetermined Coefficients","Variation of Parameters","The Laplace Transform","Solving Initial Value Problems with Laplace Transforms","Series Solutions of Second-Order Equations","Systems of First-Order Equations and Matrices","Eigenvalues and the Eigenvector Method","Review of Systems, Partial Differential Equations and Fourier Series"]),
+]
+COURSEBOOKS_NEXT = ["Material Science","Sustainable Energy Systems","Data Science for Chemical Engineers","Data Science for Engineering Design"]
+
 # news: (img list, date, title, body html, link)
 AICHE_GALLERY = [("aiche26-group.jpg","At the 2026 AIChE Annual Meeting in Minneapolis"),("aiche26-omuhle-poster.jpg","Omuhle Ndhlovu: Comparative Assessment of Biochar and Hydrochar from Food-waste"),("aiche26-reed-muir.jpg","Reed Muir: Influence of Ni and Co Impurities on the CO₂ Capture Performance of Lithium Orthosilicate Derived from Spent Lithium-Ion Batteries"),("aiche26-nyuon-jongkuch.jpg","Jongkuch Nhial Nyuon: Influence of Manganese and Aluminum Impurities on Battery-Derived Li₄SiO₄ for CO₂ Capture"),("aiche26-aiden-beck.jpg","Aiden Beck: Coffee Grounds as Potential Supercapacitor Electrode Material")]
 NEWS = [
+ (["cover-engr233.svg","cover-cheg210.svg"],"November 2026","Open Courseware: free online course books for ENGR 233 and CHEG 210",
+  "Dr. Okolie has started publishing his Bucknell courses as free online books. The first two are <em>ENGR 233: Chemical Engineering Fluid Mechanics</em> and <em>CHEG 210: Applied Mathematics for Chemical Engineers</em>, with module notes, workbooks and study guides open to anyone, with no sign-in or paywall. More courses will follow. <a href=\"courseware.html\">Browse the Open Courseware →</a>",None),
  (["news-colloquium-2026.jpg","news-colloquium-2026-wide.jpg"],"November 17, 2026","Dr. Okolie gives a faculty colloquium at Bucknell University",
   "Dr. Okolie presented a faculty colloquium at Bucknell University titled <em>One Solution Two Problems: A Systems Approach to Spent Lithium-Ion Battery Recycling</em>.",None),
  (["lab-digital-shaker.jpg"],"November 2026","New high-precision temperature-controlled digital shaker for the SETD lab",
@@ -330,10 +351,48 @@ def build():
     aw=[a.replace(" (listed twice on site)","") for a in aw]
     awards_html="".join(f'<li><b>{E(a.rsplit(" — ",1)[0])}</b> <span class="muted">· {a.rsplit(" — ",1)[1]}</span></li>' for a in aw)
     teach=hero("Teaching, awards &amp; scholarships","Teaching","Teaching philosophy, courses taught across five institutions, workshops, curriculum development, and awards.")+f"""
+<section style="padding-bottom:0"><div class="wrap"><a class="cw-banner" href="courseware.html"><span class="cw-banner-covers">{"".join(f'<img src="img/{b[3]}" alt="">' for b in COURSEBOOKS)}</span><span><span class="tag">New · Open Courseware</span><b>Read my courses as free online books</b><span class="muted">ENGR 233 Fluid Mechanics and CHEG 210 Applied Mathematics are open to everyone, with no sign-in or paywall. More courses are on the way.</span></span><span class="more">Open the bookshelf →</span></a></div></section>
 <section><div class="wrap cols"><div class="prose"><span class="tag">Background</span><h2>How I came to teaching</h2>{tp_bg}</div><div class="prose"><span class="tag">Philosophy</span><h2>Teaching philosophy</h2>{tp_main}</div></div></section>
 <section><div class="wrap"><span class="tag">Courses</span><h2>Courses taught</h2>{courses_html(crs.split(chr(10),1)[1])}</div></section>
 <section id="awards"><div class="wrap"><span class="tag">Recognition</span><h2>Honors, awards &amp; scholarships</h2><ul class="list"><li><b>ACS Committee on Environment and Sustainability (CES) Award for Incorporating Sustainability into Chemical Education</b> <span class="muted">· 2026</span></li><li><b>Encyclopedia Outstanding Contributor Award (MDPI)</b> <span class="muted">· 2023</span></li>{awards_html}</ul></div></section>"""
     page("teaching.html","Teaching · SETD Research Group","Teaching philosophy, courses, workshops and awards of Dr. Jude A. Okolie.",teach)
+
+    # OPEN COURSEWARE
+    write_covers(OUT/"img")
+    def cover(b, cls="cw-cover"):
+        code,title,term,img,url=b[:5]
+        return f'<a class="{cls}" href="{url}" target="_blank" rel="noopener" aria-label="Open the {code} book"><img src="img/{img}" alt=""><span class="cw-cover-t"><small>{code}</small><b>{title}</b><i>Dr. Jude A. Okolie · Bucknell University</i></span></a>'
+    def book(i,b):
+        code,title,term,img,url,first,scope,incl,texts,mods=b
+        half=(len(mods)+1)//2
+        return f"""<article class="cw-book" id="{code.lower().replace(' ','')}">{cover(b)}
+<div class="cw-book-b"><span class="tag">{code} · {term}</span><h3>{title}</h3><p class="cw-first">“{first}”</p><p class="muted">{scope}</p>
+<ul class="cw-incl">{"".join(f"<li>{x}</li>" for x in incl)}</ul>
+<details class="cw-mods"><summary>All {len(mods)} modules</summary><ol>{"".join(f"<li>{E(m)}</li>" for m in mods)}</ol></details>
+<p class="muted cw-texts">{texts}</p>
+<div class="btns"><a class="btn pri" href="{url}" target="_blank" rel="noopener">Open the book →</a></div></div></article>"""
+    principles=[("Free for everyone","No accounts, fees or paywalls. The books open on a phone, a laptop or a library computer, anywhere in the world."),
+                ("The whole course, not a sample","Learning objectives, module notes, workbooks, formula sheets and study steps, laid out week by week exactly as Bucknell students use them."),
+                ("Learn at your own pace","Self-directed modules let every student move at their own speed, revisit a topic before an exam, or catch up after a missed class."),
+                ("Open to teachers too","Instructors are welcome to point their students to these books. If you would like to adapt material for your own course, please get in touch.")]
+    prin="".join(f'<div class="cw-prin"><span>0{i+1}</span><b>{a}</b><p>{b}</p></div>' for i,(a,b) in enumerate(principles))
+    nxt="".join(f'<div class="cw-next"><span class="cw-spine"></span><b>{E(n)}</b><small>In preparation</small></div>' for n in COURSEBOOKS_NEXT)
+    cw=f"""
+<section class="cw-hero"><div class="wrap cw-hero-grid"><div><span class="tag">Open Courseware · Free to read</span>
+<h1>Open Courseware</h1>
+<p>Full course books from Dr. Okolie's chemical engineering classes at Bucknell University, free for anyone, anywhere. No sign-in, no paywall, no tuition: just the material, the way his own students use it.</p>
+<div class="btns"><a class="btn pri" href="#books">Browse the books</a><a class="btn cw-ghost" href="#why">Why open?</a></div></div>
+<div class="cw-fan">{"".join(cover(b,"cw-cover cw-fan-"+str(i)) for i,b in enumerate(COURSEBOOKS))}</div></div></section>
+<section id="why"><div class="wrap"><div class="split" style="align-items:start"><div><span class="tag">Our stance</span><h2>Knowledge should be open to everyone</h2>
+<p>Dr. Okolie is writing every course he teaches as an open book. The notes, workbooks and practice problems that Bucknell students use each week are published on the open web, so a student in Lewisburg, Lagos or Saskatoon can learn from exactly the same material.</p>
+<p>It continues a long commitment to open teaching resources. He built his <em>Introduction to Design of Experiments for Engineers</em> course and his <em>Computer-Aided Chemical Engineering</em> lectures as open-source courses, and develops free learning tools such as the {ext("TEEAP","https://teeap-44e62.web.app/")} and {ext("JQUIZZ","https://jquizz-2529f.web.app")} apps.</p></div>
+<figure class="cw-photo"><img src="img/news-colloquium-2026-wide.jpg" alt="Dr. Okolie speaking at a lectern at Bucknell University"><figcaption>Dr. Okolie presenting a faculty colloquium at Bucknell University, November 2026.</figcaption></figure></div>
+<div class="cw-prins">{prin}</div></div></section>
+<section id="books" class="tint"><div class="wrap"><span class="tag">The bookshelf</span><h2>Course books</h2><p class="lede">Each book follows the course week by week. Open a book to start at the welcome page, or jump straight to any module from its contents.</p>
+{"".join(book(i,b) for i,b in enumerate(COURSEBOOKS))}
+<div class="cw-nextwrap"><span class="tag">On the writing desk</span><h3>More books on the way</h3><p class="muted">Every Bucknell course Dr. Okolie teaches is being turned into an open book. Next up:</p><div class="cw-nexts">{nxt}</div></div></div></section>
+<section><div class="wrap"><div class="join"><div><h2>Learning or teaching with these books?</h2><p>Found a typo, solved a problem a smarter way, or want to use a module in your own class? Dr. Okolie would love to hear from you. For more free tools, see the learning apps and games on the Outreach page.</p></div><div class="btns"><a class="btn pri" href="mailto:{EMAIL}?subject=Open%20Courseware">Email Dr. Okolie</a><a class="btn" href="outreach.html">Free learning apps</a><a class="btn" href="teaching.html">Teaching philosophy</a></div></div></div></section>"""
+    page("courseware.html","Open Courseware · SETD Research Group","Free online course books by Dr. Jude A. Okolie: ENGR 233 Chemical Engineering Fluid Mechanics and CHEG 210 Applied Mathematics for Chemical Engineers.",cw)
 
     # OUTREACH
     dei=md_paras((CONTENT/"dei.md").read_text().split("\n",1)[1])
