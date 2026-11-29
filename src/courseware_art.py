@@ -99,9 +99,93 @@ def math_cover():
     return _frame("", "\n".join(body), "#123A4F", NAVY2)
 
 
+def energy_cover():
+    # Clear-sky solar elevation at Lewisburg, PA (lat 40.96 N): sin(el) on the 15th of each month,
+    # from 04:00 to 20:00 solar time (art region y in [60, 330]).
+    lat = math.radians(40.96)
+    ox, oy, sx, sy = 40, 330, (W - 80) / 16, 250
+    hrs = np.linspace(4, 20, 400)
+    body = [f'<line x1="{ox}" y1="{oy}" x2="{W-40}" y2="{oy}" stroke="#DCE4EC" stroke-opacity=".45" stroke-width="2"/>',
+            f'<circle cx="{W/2}" cy="52" r="24" fill="{ORANGE}"/>',
+            *[f'<line x1="{W/2 + 32*math.cos(a):.1f}" y1="{52 + 32*math.sin(a):.1f}" x2="{W/2 + 44*math.cos(a):.1f}" y2="{52 + 44*math.sin(a):.1f}" stroke="{SOFT}" stroke-width="3" stroke-linecap="round"/>' for a in np.linspace(math.pi*1.05, math.pi*1.95, 5)]]
+    days = [15 + 30.4 * m for m in range(12)]
+    days.sort(key=lambda n: -abs(n - 172))  # draw winter first, summer on top
+    for n in days:
+        dec = math.radians(23.44) * math.sin(2 * math.pi * (284 + n) / 365)
+        ha = np.radians(15 * (hrs - 12))
+        s = np.maximum(0, math.sin(lat) * math.sin(dec) + math.cos(lat) * math.cos(dec) * np.cos(ha))
+        summer = 1 - abs(n - 172) / 182
+        col = ORANGE if summer > 0.95 else (SOFT if summer > 0.5 else "#9FD3E8")
+        body.append(f'<path d="{_path(ox + (hrs - 4)*sx, oy - s*sy)}" fill="none" stroke="{col}" stroke-opacity="{0.45 + 0.55*summer:.2f}" stroke-width="{2.8 if summer > 0.95 else 1.8}"/>')
+    # Wind: Weibull (k=2, c=8 m/s) wind-speed distribution and a turbine power curve
+    # (cut-in 3, rated 12, cut-out 25 m/s) (art region y in [400, 630]).
+    bx, by, bw, bh, vmax = 50, 630, W - 100, 210, 28
+    v = np.linspace(0, vmax, 600)
+    k, c = 2.0, 8.0
+    pdf = (k / c) * (v / c) ** (k - 1) * np.exp(-(v / c) ** k)
+    px = bx + v / vmax * bw
+    area = _path(np.r_[px, px[-1], px[0]], np.r_[by - pdf / pdf.max() * bh * 0.55, by, by])
+    body.append(f'<path d="{area} Z" fill="#9FD3E8" fill-opacity=".18" stroke="#9FD3E8" stroke-opacity=".6" stroke-width="1.5"/>')
+    P = np.where(v < 3, 0, np.where(v < 12, (v**3 - 27) / (12**3 - 27), np.where(v <= 25, 1, 0)))
+    pv = np.r_[v[v <= 25], 25, 25]; pp = np.r_[P[v <= 25], 1, 0]
+    body.append(f'<path d="{_path(bx + pv/vmax*bw, by - pp*bh)}" fill="none" stroke="{ORANGE}" stroke-width="3" stroke-linejoin="round"/>')
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx+bw}" y2="{by}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    return _frame("", "\n".join(body), "#123F3A", NAVY2)
+
+
+def data_cover():
+    # k-means on three Gaussian clusters (seeded), with the decision boundaries between centroids
+    # (art region y in [40, 360]); a small feed-forward neural network below (y in [410, 630]).
+    rng = np.random.default_rng(7)
+    centers = np.array([[-1.6, 0.9], [1.5, 1.2], [0.1, -1.3]])
+    pts = np.vstack([cc + rng.normal(0, 0.55, (55, 2)) for cc in centers])
+    cent = pts[rng.choice(len(pts), 3, replace=False)]
+    for _ in range(20):
+        lab = np.argmin(((pts[:, None, :] - cent[None]) ** 2).sum(-1), axis=1)
+        cent = np.array([pts[lab == j].mean(0) for j in range(3)])
+    lab = np.argmin(((pts[:, None, :] - cent[None]) ** 2).sum(-1), axis=1)
+    order = np.argsort(cent[:, 0]); cols = {order[0]: "#9FD3E8", order[1]: ORANGE, order[2]: SOFT}
+    cx, cy, sc = W / 2, 200, 82
+    X = lambda p: cx + p[..., 0] * sc
+    Y = lambda p: cy - p[..., 1] * sc
+    body = []
+    xmin, xmax, ymin, ymax = (40 - cx) / sc, (W - 40 - cx) / sc, (cy - 360) / sc, (cy - 40) / sc
+    for i in range(3):
+        for j in range(i + 1, 3):
+            m = (cent[i] + cent[j]) / 2; d = cent[j] - cent[i]; t = np.array([-d[1], d[0]]) / np.linalg.norm(d)
+            line = m + np.linspace(-6, 6, 2000)[:, None] * t
+            dist = ((line[:, None, :] - cent[None]) ** 2).sum(-1)
+            kth = [q for q in range(3) if q not in (i, j)][0]
+            keep = (dist[:, kth] > dist[:, i]) & (line[:, 0] > xmin) & (line[:, 0] < xmax) & (line[:, 1] > ymin) & (line[:, 1] < ymax)
+            if keep.sum() > 2:
+                seg = line[keep]
+                body.append(f'<path d="{_path(X(seg), Y(seg))}" fill="none" stroke="#DCE4EC" stroke-opacity=".55" stroke-width="2" stroke-dasharray="7 6"/>')
+    for p, l in zip(pts, lab):
+        if 40 < X(p) < W - 40 and 40 < Y(p) < 360:
+            body.append(f'<circle cx="{X(p):.1f}" cy="{Y(p):.1f}" r="4.2" fill="{cols[l]}" fill-opacity=".85"/>')
+    for j, cc in enumerate(cent):
+        body.append(f'<circle cx="{X(cc):.1f}" cy="{Y(cc):.1f}" r="11" fill="none" stroke="#fff" stroke-width="2.5"/>'
+                    f'<circle cx="{X(cc):.1f}" cy="{Y(cc):.1f}" r="4" fill="#fff"/>')
+    layers = [4, 6, 6, 2]
+    xs = np.linspace(90, W - 90, len(layers))
+    nodes = [[(x, 520 + (i - (n - 1) / 2) * 36) for i in range(n)] for x, n in zip(xs, layers)]
+    for a, b in zip(nodes, nodes[1:]):
+        for p in a:
+            for q in b:
+                hot = rng.random() < 0.18
+                body.append(f'<line x1="{p[0]:.1f}" y1="{p[1]:.1f}" x2="{q[0]:.1f}" y2="{q[1]:.1f}" stroke="{ORANGE if hot else "#9FB6CC"}" stroke-opacity="{.8 if hot else .28}" stroke-width="{2 if hot else 1.2}"/>')
+    for li, layer in enumerate(nodes):
+        for p in layer:
+            fill = ORANGE if li == len(nodes) - 1 else "#0F2B46"
+            body.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="10" fill="{fill}" stroke="#DCE4EC" stroke-width="2.2"/>')
+    return _frame("", "\n".join(body), "#26254F", NAVY2)
+
+
 def write_covers(img_dir):
     (img_dir / "cover-engr233.svg").write_text(fluid_cover(), encoding="utf-8")
     (img_dir / "cover-cheg210.svg").write_text(math_cover(), encoding="utf-8")
+    (img_dir / "cover-cheg470.svg").write_text(energy_cover(), encoding="utf-8")
+    (img_dir / "cover-cheg472.svg").write_text(data_cover(), encoding="utf-8")
 
 
 if __name__ == "__main__":
