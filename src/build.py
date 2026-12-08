@@ -194,6 +194,10 @@ COURSEBOOKS_NEXT = []
 # news: (img list, date, title, body html, link)
 AICHE_GALLERY = [("aiche26-group.jpg","At the 2026 AIChE Annual Meeting in Minneapolis"),("aiche26-omuhle-poster.jpg","Omuhle Ndhlovu: Comparative Assessment of Biochar and Hydrochar from Food-waste"),("aiche26-reed-muir.jpg","Reed Muir: Influence of Ni and Co Impurities on the CO₂ Capture Performance of Lithium Orthosilicate Derived from Spent Lithium-Ion Batteries"),("aiche26-nyuon-jongkuch.jpg","Jongkuch Nhial Nyuon: Influence of Manganese and Aluminum Impurities on Battery-Derived Li₄SiO₄ for CO₂ Capture"),("aiche26-aiden-beck.jpg","Aiden Beck: Coffee Grounds as Potential Supercapacitor Electrode Material")]
 NEWS = [
+ (["news-acs-prf-interview.mp4"],"December 2026","Interview and lab tour: Dr. Okolie on the new ACS Petroleum Research Fund grant",
+  "In this video interview filmed at the Bucknell College of Engineering, Dr. Okolie talks about the group's new American Chemical Society Petroleum Research Fund (ACS-PRF) grant, <em>Metal–Support Interactions and Coke Deposition Mechanisms in Ni–Co–Fe Catalysts for Dry Methane Reforming</em>, and gives a tour of the SETD laboratory.",None),
+ (["news-pennstate-visit.jpg"],"December 2026","SETD team visits Penn State to discuss research collaboration",
+  "Dr. Okolie and members of the SETD group visited Penn State University, where they met with Professor Michael Janik and Professor Robert Rioux to discuss research collaboration and the use of Penn State research facilities.",None),
  (["cover-cheg472b.svg"],"November 2026","Data Science for Engineering Design joins the Open Courseware",
   "<em>CHEG 472B: Data Science for Engineering Design</em> is now a free online book. Over 14 weeks it teaches engineers to use data, Python and AI to make better design decisions, and to know when not to trust them, with Google Colab notebooks, 13 real engineering datasets, ten homework assignments and individual and team projects that end in a final Design Expo.","courseware.html#cheg472b"),
  (["ahsan-khan.jpg"],"October 2026","New article in ACS Sustainable Resource Management: corrosion during electrochemical discharge of spent lithium-ion batteries",
@@ -257,9 +261,13 @@ def news_key(item):
     return (y,mo,d)
 NEWS=sorted(NEWS,key=news_key,reverse=True)
 
+def thumb(f):
+    """News media can be an .mp4; cards then show its poster image (same name, .jpg)."""
+    return f[:-4]+".jpg" if f.endswith(".mp4") else f
+
 def news_item_card(n):
     imgs,date,title,body,link=n
-    img = f'<img src="img/{imgs[0]}" alt="">' if imgs else '<img src="img/lab-htl-reactor-2.jpg" alt="">'
+    img = f'<img src="img/{thumb(imgs[0])}" alt="">' if imgs else '<img src="img/lab-htl-reactor-2.jpg" alt="">'
     return f'<article>{img}<div class="t"><time>{date}</time><h3><a href="news.html" style="text-decoration:none">{title}</a></h3></div></article>'
 
 # ---------------- PAGES ----------------
@@ -277,7 +285,7 @@ def build():
     fac="".join(f'<figure><img src="img/{f[0]}" alt="{f[1]}"><figcaption>{f[1]}</figcaption></figure>' for f in FAC)
     def ncard(n):
         imgs,date,title,body,link=n
-        return f'<article><img src="img/{imgs[0] if imgs else "lab-htl-reactor-2.jpg"}" alt=""><time>{date}</time><h3><a href="news.html">{title}</a></h3></article>'
+        return f'<article><img src="img/{thumb(imgs[0]) if imgs else "lab-htl-reactor-2.jpg"}" alt=""><time>{date}</time><h3><a href="news.html">{title}</a></h3></article>'
     newsl="".join(ncard(n) for n in NEWS[:6])
     books="".join(f'<div><a href="{b[3]}" target="_blank" rel="noopener"><img src="img/{b[0]}" alt="Cover of {E(b[1])}"></a><p>{E(b[1])}<small>{E(b[2])}</small><a class="more" href="{b[3]}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px">View book →</a></p></div>' for b in BOOKS)
     steps=[("01","Experiments","Reactor studies in hydrothermal liquefaction, pyrolysis, gasification and chemical looping."),("02","Process design","Process design and simulation, control and optimization of integrated conversion routes."),("03","Systems &amp; economics","Energy system modelling, techno-economic analysis and life cycle assessment."),("04","Machine learning","Data-driven models that predict and optimize thermochemical processes.")]
@@ -452,7 +460,7 @@ def build():
         if link=="gallery":
             media='<div class="gallery">'+"".join(f'<figure><img src="img/{f}" alt="{E(c)}"><figcaption>{E(c)}</figcaption></figure>' for f,c in AICHE_GALLERY)+'</div>'; link=None
         elif imgs:
-            media='<div class="gallery">'+"".join(f'<figure><img src="img/{f}" alt=""></figure>' for f in imgs)+'</div>'
+            media='<div class="gallery">'+"".join((f'<figure class="news-video"><video src="img/{f}" poster="img/{thumb(f)}" controls playsinline preload="metadata"></video></figure>' if f.endswith(".mp4") else f'<figure><img src="img/{f}" alt=""></figure>') for f in imgs)+'</div>'
         more=f'<p>{ext("Read more →",link)}</p>' if link else ""
         posts.append(f'<article class="post"><div><time>{date}</time><h3>{title}</h3><div class="muted">{body if body.startswith("<") else "<p>"+body+"</p>"}</div>{more}</div>{media}</article>')
     page("news.html","News · SETD Research Group","Latest news, awards and publications from the SETD group.",hero("Latest","News","Awards, grants, conference presentations and new publications.")+f'<section><div class="wrap">{"".join(posts)}</div></section>')
