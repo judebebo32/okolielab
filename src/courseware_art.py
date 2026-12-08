@@ -274,6 +274,53 @@ def design_cover():
     return _frame("", "\n".join(body), "#3A2A45", NAVY2)
 
 
+def simulators_cover():
+    # Top: an isometric 3x3 cube (art region y in [40, 330]). Below: the residual |g(x) - x| of a
+    # recycle-loop tear stream x = g(x), g(x) = 1 + 0.85 x - 0.02 x^2 (fixed point x* ~ 4.25,
+    # g'(x*) ~ 0.68), solved by successive substitution (blue) and by Wegstein's method (orange),
+    # on a log axis against iteration (y in [370, 560], above the title overlay).
+    cx, cy, a = W / 2, 185, 54.0
+    c30, s30 = math.cos(math.pi / 6), 0.5
+    iso = lambda x, y, z: (cx + (x - y) * a * c30, cy + (x + y) * a * s30 - z * a)
+    faces = {"top": ([0, 0, 3], [1, 0, 0], [0, 1, 0]), "left": ([0, 3, 3], [1, 0, 0], [0, 0, -1]),
+             "right": ([3, 0, 3], [0, 1, 0], [0, 0, -1])}
+    rng = np.random.default_rng(7)
+    pal = [ORANGE, SOFT, "#9FD3E8", "#DCE4EC", "#5B8DB8", "#F2C14E"]
+    shade = {"top": 1.0, "left": .78, "right": .6}
+    body = []
+    for f, (o, u, v) in faces.items():
+        for i in range(3):
+            for j in range(3):
+                pts = [np.add(np.add(o, np.multiply(u, i + di)), np.multiply(v, j + dj)) for di, dj in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                xy = [iso(*q) for q in pts]
+                d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in xy) + " Z"
+                col = pal[rng.integers(len(pal))]
+                body.append(f'<path d="{d}" fill="{col}" fill-opacity="{shade[f]*.9:.2f}" stroke="{NAVY2}" stroke-width="5" stroke-linejoin="round"/>')
+    g = lambda x: 1 + 0.85 * x - 0.02 * x**2
+    xs, xw = [0.0], [0.0, g(0.0)]
+    for _ in range(24):
+        xs.append(g(xs[-1]))
+    while abs(g(xw[-1]) - xw[-1]) > 1e-8 and len(xw) < 12:
+        x0, x1 = xw[-2], xw[-1]
+        s = (g(x1) - g(x0)) / (x1 - x0)
+        q = s / (s - 1)
+        xw.append(q * x1 + (1 - q) * g(x1))
+    res = lambda x: max(abs(g(x) - x), 1e-8)
+    rs, rw = [res(x) for x in xs], [res(x) for x in xw]
+    bx, by, bw, bh = 60, 560, W - 120, 190
+    PX = lambda k: bx + k / 24 * bw
+    PY = lambda r: by - (math.log10(r) + 8) / (math.log10(rs[0]) + 8) * bh
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx+bw}" y2="{by}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    body.append(f'<line x1="{bx}" y1="{by}" x2="{bx}" y2="{by-bh}" stroke="#DCE4EC" stroke-opacity=".5" stroke-width="2"/>')
+    body.append(f'<path d="{_path([PX(k) for k in range(len(rs))], [PY(r) for r in rs])}" fill="none" stroke="#9FD3E8" stroke-width="2.6"/>')
+    for k, r in enumerate(rs):
+        body.append(f'<circle cx="{PX(k):.1f}" cy="{PY(r):.1f}" r="4" fill="#9FD3E8"/>')
+    body.append(f'<path d="{_path([PX(k) for k in range(len(rw))], [PY(r) for r in rw])}" fill="none" stroke="{ORANGE}" stroke-width="3.4" stroke-linecap="round"/>')
+    for k, r in enumerate(rw):
+        body.append(f'<circle cx="{PX(k):.1f}" cy="{PY(r):.1f}" r="6.5" fill="{NAVY}" stroke="{ORANGE}" stroke-width="2.6"/>')
+    return _frame("", "\n".join(body), "#1D3B52", NAVY2)
+
+
 def write_covers(img_dir):
     (img_dir / "cover-engr233.svg").write_text(fluid_cover(), encoding="utf-8")
     (img_dir / "cover-cheg210.svg").write_text(math_cover(), encoding="utf-8")
@@ -281,6 +328,7 @@ def write_covers(img_dir):
     (img_dir / "cover-cheg472.svg").write_text(data_cover(), encoding="utf-8")
     (img_dir / "cover-engr240.svg").write_text(materials_cover(), encoding="utf-8")
     (img_dir / "cover-cheg472b.svg").write_text(design_cover(), encoding="utf-8")
+    (img_dir / "cover-process-simulators.svg").write_text(simulators_cover(), encoding="utf-8")
 
 
 if __name__ == "__main__":

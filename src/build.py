@@ -191,9 +191,21 @@ COURSEBOOKS = [
 ]
 COURSEBOOKS_NEXT = []
 
+# mini courses: short, self-paced interactive courses (same tuple shape as COURSEBOOKS)
+MINICOURSES = [
+ ("Mini course","How Process Simulators Work: A Rubik’s Cube Analogy","Interactive · self-paced","cover-process-simulators.svg","https://judebebo32.github.io/Process-Simulators-Rubiks-Cube/",
+  "A process simulator solves a flowsheet the way you solve a Rubik’s cube: move by move until everything lines up.",
+  "This short course explains what happens inside a process simulator such as Aspen Plus by comparing a flowsheet to a Rubik’s cube: variables and moves, recycle loops and tear streams, degrees of freedom, solution strategies, and why a converged answer is not always a correct one. Six hands-on activities follow the five modules, and progress is saved in your own browser.",
+  ["5 modules","6 interactive activities","3D cube you can scramble","Recycle-loop convergence lab","Final quiz"],
+  "Runs in any web browser. No sign-in or software to install.",
+  ["The cube as a system: scramble a 3D cube and watch the residual (variables, moves, convergence)","Recycle loop lab: tear streams, successive substitution, Wegstein and Newton; predict the iterations","Degrees of freedom: count variables, equations and specifications; is the puzzle well posed?","Choose the strategy: sequential-modular, equation-oriented or simultaneous-modular?","Converged is not correct: eight sanity-check cases","Final quiz: eighteen questions plus an analogy match"],"The six activities"),
+]
+
 # news: (img list, date, title, body html, link)
 AICHE_GALLERY = [("aiche26-group.jpg","At the 2026 AIChE Annual Meeting in Minneapolis"),("aiche26-omuhle-poster.jpg","Omuhle Ndhlovu: Comparative Assessment of Biochar and Hydrochar from Food-waste"),("aiche26-reed-muir.jpg","Reed Muir: Influence of Ni and Co Impurities on the CO₂ Capture Performance of Lithium Orthosilicate Derived from Spent Lithium-Ion Batteries"),("aiche26-nyuon-jongkuch.jpg","Jongkuch Nhial Nyuon: Influence of Manganese and Aluminum Impurities on Battery-Derived Li₄SiO₄ for CO₂ Capture"),("aiche26-aiden-beck.jpg","Aiden Beck: Coffee Grounds as Potential Supercapacitor Electrode Material")]
 NEWS = [
+ (["cover-process-simulators.svg"],"December 2026","New mini course: How Process Simulators Work, a Rubik’s cube analogy",
+  "The Open Courseware now has its first mini course. <em>How Process Simulators Work: A Rubik’s Cube Analogy</em> explains what a simulator such as Aspen Plus does behind the scenes through five short modules and six interactive activities, from scrambling a 3D cube and converging a recycle loop to counting degrees of freedom and spotting answers that converge but are wrong. It is free and runs in any browser.","courseware.html#mini-courses"),
  (["news-acs-prf-interview.mp4"],"December 1, 2026","Interview and lab tour: Dr. Okolie on the new ACS Petroleum Research Fund grant",
   "In this video interview filmed at the Bucknell College of Engineering, Dr. Okolie talks about the group's new American Chemical Society Petroleum Research Fund (ACS-PRF) grant, <em>Metal–Support Interactions and Coke Deposition Mechanisms in Ni–Co–Fe Catalysts for Dry Methane Reforming</em>, and gives a tour of the SETD laboratory.",None),
  ([],"December 1, 2026","SETD team visits Penn State to discuss research collaboration",
@@ -423,7 +435,7 @@ def build():
 <section class="cw-hero"><div class="wrap cw-hero-grid"><div><span class="tag">Open Courseware · Free to read</span>
 <h1>Open Courseware</h1>
 <p>Full course books from Dr. Okolie's chemical engineering classes at Bucknell University, free for anyone, anywhere. No sign-in, no paywall, no tuition: just the material, the way his own students use it.</p>
-<div class="btns"><a class="btn pri" href="#books">Browse the books</a><a class="btn cw-ghost" href="#why">Why open?</a></div></div>
+<div class="btns"><a class="btn pri" href="#books">Browse the books</a><a class="btn cw-ghost" href="#mini-courses">Mini courses</a><a class="btn cw-ghost" href="#why">Why open?</a></div></div>
 <div class="cw-fan">{"".join(cover(b,"cw-cover cw-fan-"+str(i)) for i,b in enumerate(COURSEBOOKS))}</div></div></section>
 <section id="why"><div class="wrap"><div class="split" style="align-items:start"><div><span class="tag">Our stance</span><h2>Knowledge should be open to everyone</h2>
 <p>Dr. Okolie is writing every course he teaches as an open book. The notes, workbooks and practice problems that Bucknell students use each week are published on the open web, so a student in Lewisburg, Lagos or Saskatoon can learn from exactly the same material.</p>
@@ -434,6 +446,8 @@ def build():
 {"".join(book(i,b) for i,b in enumerate(COURSEBOOKS))}
 <div class="cw-oer"><a href="https://doi.org/10.15763/11244/340479" target="_blank" rel="noopener"><img src="img/book-aspen-plus.jpg" alt="Cover of Introduction to Process Simulation with Aspen Plus: Instructor's Guide"></a><div><span class="tag">Open textbook · CC BY-NC-SA 4.0</span><h3>Introduction to Process Simulation with Aspen Plus: Instructor's Guide</h3><p class="muted">Jude A. Okolie and Brooke E. Rogachuk, University of Oklahoma, 2024. An introduction to process simulation with Aspen Plus for chemical, environmental and process engineering students working on capstone design projects, covering process design fundamentals through practical examples. It was used in ENGR 3440 at the University of Oklahoma and is free to download, share and adapt for non-commercial use.</p><div class="btns"><a class="btn pri" href="https://doi.org/10.15763/11244/340479" target="_blank" rel="noopener">Download the textbook →</a></div></div></div>
 {nextwrap}</div></section>
+<section id="mini-courses"><div class="wrap"><span class="tag">Short &amp; interactive</span><h2>Mini courses</h2><p class="lede">Bite-sized courses built around hands-on activities you can finish in an afternoon. Everything runs in the browser and your progress stays on your own device.</p>
+{"".join(book(i,b).replace('Open the book →','Start the course →').replace('aria-label="Open the Mini course book"','aria-label="Open the mini course"') for i,b in enumerate(MINICOURSES))}</div></section>
 <section><div class="wrap"><div class="join"><div><h2>Learning or teaching with these books?</h2><p>Found a typo, solved a problem a smarter way, or want to use a module in your own class? Dr. Okolie would love to hear from you. For more free tools, see the learning apps and games on the Outreach page.</p></div><div class="btns"><a class="btn pri" href="mailto:{EMAIL}?subject=Open%20Courseware">Email Dr. Okolie</a><a class="btn" href="outreach.html">Free learning apps</a><a class="btn" href="teaching.html">Teaching philosophy</a></div></div></div></section>"""
     page("courseware.html","Open Courseware · SETD Research Group","Free online course books by Dr. Jude A. Okolie: fluid mechanics, materials science, applied mathematics, sustainable energy systems and data science for chemical engineering and engineering design.",cw)
 
