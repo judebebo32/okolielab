@@ -194,9 +194,9 @@ COURSEBOOKS_NEXT = []
 # news: (img list, date, title, body html, link)
 AICHE_GALLERY = [("aiche26-group.jpg","At the 2026 AIChE Annual Meeting in Minneapolis"),("aiche26-omuhle-poster.jpg","Omuhle Ndhlovu: Comparative Assessment of Biochar and Hydrochar from Food-waste"),("aiche26-reed-muir.jpg","Reed Muir: Influence of Ni and Co Impurities on the CO₂ Capture Performance of Lithium Orthosilicate Derived from Spent Lithium-Ion Batteries"),("aiche26-nyuon-jongkuch.jpg","Jongkuch Nhial Nyuon: Influence of Manganese and Aluminum Impurities on Battery-Derived Li₄SiO₄ for CO₂ Capture"),("aiche26-aiden-beck.jpg","Aiden Beck: Coffee Grounds as Potential Supercapacitor Electrode Material")]
 NEWS = [
- (["news-acs-prf-interview.mp4"],"December 2026","Interview and lab tour: Dr. Okolie on the new ACS Petroleum Research Fund grant",
+ (["news-acs-prf-interview.mp4"],"December 1, 2026","Interview and lab tour: Dr. Okolie on the new ACS Petroleum Research Fund grant",
   "In this video interview filmed at the Bucknell College of Engineering, Dr. Okolie talks about the group's new American Chemical Society Petroleum Research Fund (ACS-PRF) grant, <em>Metal–Support Interactions and Coke Deposition Mechanisms in Ni–Co–Fe Catalysts for Dry Methane Reforming</em>, and gives a tour of the SETD laboratory.",None),
- (["news-pennstate-visit.jpg"],"December 2026","SETD team visits Penn State to discuss research collaboration",
+ ([],"December 1, 2026","SETD team visits Penn State to discuss research collaboration",
   "Dr. Okolie and members of the SETD group visited Penn State University, where they met with Professor Michael Janik and Professor Robert Rioux to discuss research collaboration and the use of Penn State research facilities.",None),
  (["cover-cheg472b.svg"],"November 2026","Data Science for Engineering Design joins the Open Courseware",
   "<em>CHEG 472B: Data Science for Engineering Design</em> is now a free online book. Over 14 weeks it teaches engineers to use data, Python and AI to make better design decisions, and to know when not to trust them, with Google Colab notebooks, 13 real engineering datasets, ten homework assignments and individual and team projects that end in a final Design Expo.","courseware.html#cheg472b"),
