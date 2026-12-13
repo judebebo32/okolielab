@@ -204,6 +204,8 @@ MINICOURSES = [
 # news: (img list, date, title, body html, link)
 AICHE_GALLERY = [("aiche26-group.jpg","At the 2026 AIChE Annual Meeting in Minneapolis"),("aiche26-omuhle-poster.jpg","Omuhle Ndhlovu: Comparative Assessment of Biochar and Hydrochar from Food-waste"),("aiche26-reed-muir.jpg","Reed Muir: Influence of Ni and Co Impurities on the CO₂ Capture Performance of Lithium Orthosilicate Derived from Spent Lithium-Ion Batteries"),("aiche26-nyuon-jongkuch.jpg","Jongkuch Nhial Nyuon: Influence of Manganese and Aluminum Impurities on Battery-Derived Li₄SiO₄ for CO₂ Capture"),("aiche26-aiden-beck.jpg","Aiden Beck: Coffee Grounds as Potential Supercapacitor Electrode Material")]
 NEWS = [
+ (["news-dcu-visit-nolan.jpg","news-dcu-visit.jpg"],"December 2026","Dr. Okolie visits Dublin City University to discuss research collaboration",
+  "Dr. Okolie visited Dr. Kieran Nolan at Dublin City University (DCU) in Ireland, where they discussed research and collaboration opportunities.",None),
  (["cover-process-simulators.svg"],"December 2026","New mini course: How Process Simulators Work, a Rubik’s cube analogy",
   "The Open Courseware now has its first mini course. <em>How Process Simulators Work: Rubik’s Cube Analogy</em> explains what a process simulator does when you press Run, through five short modules, a curated video library and six interactive activities, from scrambling a 3D cube and converging a recycle loop to counting degrees of freedom and spotting answers that converge but are wrong. It is free and runs in any browser.","courseware.html#mini-courses"),
  (["news-acs-prf-interview.mp4"],"December 1, 2026","Interview and lab tour: Dr. Okolie on the new ACS Petroleum Research Fund grant",
