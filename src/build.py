@@ -1,6 +1,7 @@
 """Builds the SETD website (static HTML) into /home/claude/site_c from the content below."""
 import html, re, pathlib
 from hiring_page import hiring_body
+from labhub_page import labhub_body
 from cube_pages import build_cube_pages
 from courseware_art import write_covers
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -10,7 +11,7 @@ E = html.escape
 
 EMAIL = "jude.okolie@bucknell.edu"
 LINKS = [("Google Scholar","https://scholar.google.com/citations?user=G-_iMkoAAAAJ&hl=en&oi=ao"),("ORCID","https://orcid.org/0000-0001-7506-551X"),("LinkedIn","https://www.linkedin.com/in/judeaokolie/"),("ResearchGate","https://www.researchgate.net/profile/Jude-Okolie")]
-NAV = [("index.html","Home"),("research.html","Research"),("people.html","People"),("facilities.html","Facilities"),("publications.html","Publications"),("teaching.html","Teaching"),("courseware.html","Open Courseware"),("outreach.html","Outreach"),("rubiks-cube.html","Puzzle Corner"),("news.html","News"),("about.html","About &amp; Contact"),("student-hiring.html","Student Hiring")]
+NAV = [("index.html","Home"),("research.html","Research"),("people.html","People"),("facilities.html","Facilities"),("publications.html","Publications"),("teaching.html","Teaching"),("courseware.html","Open Courseware"),("outreach.html","Outreach"),("lab-hub.html","Lab Hub"),("rubiks-cube.html","Puzzle Corner"),("news.html","News"),("about.html","About &amp; Contact"),("student-hiring.html","Student Hiring")]
 
 def ext(t,u,cls=""):
     c=f' class="{cls}"' if cls else ""
@@ -321,6 +322,7 @@ def build():
 <section><div class="wrap"><span class="tag">People</span><h2>Meet the team</h2><p class="lede">Graduate and undergraduate researchers at Bucknell, with collaborators at partner institutions.</p><div class="team">{team}</div><p style="margin-top:32px"><a class="btn" href="people.html">Current &amp; past members</a></p></div></section>
 <section class="tint"><div class="wrap"><span class="tag">Facilities</span><h2>Laboratory facilities</h2><p class="lede">High-pressure reactors, thermochemical conversion systems and materials characterization in the SETD laboratory.</p><div class="fac">{fac}</div><p style="margin-top:32px"><a class="btn" href="facilities.html">All laboratory resources</a></p></div></section>
 <section><div class="wrap"><span class="tag">Books</span><h2>Books</h2><p class="lede">Edited volumes and textbooks on biofuels, hydrogen, carbon materials, machine learning and hands-on learning.</p><div class="books">{books}</div></div></section>
+<section style="padding-top:0"><div class="wrap"><div class="cols" style="align-items:center;background:#173F35;color:#E6EFEA;border-radius:18px;padding:36px 40px;gap:36px"><div><span class="tag" style="color:#F2B279">Free &amp; open source</span><h2 style="color:#fff;margin-top:6px">Research Lab Hub</h2><p style="color:#CFE0D8">A free lab-management app built by Dr. Okolie and shared with every research group: protocols with PI review, a shared lab inventory, team activity and a private tenure &amp; promotion record.</p><p><a class="btn pri" href="lab-hub.html">Learn more →</a> <a class="btn" style="background:#fff;color:#173F35" href="https://okolielab-hub.netlify.app" target="_blank" rel="noopener">Open the app</a></p></div><a href="lab-hub.html"><img src="img/labhub-dashboard.jpg" alt="Research Lab Hub dashboard (sample data)" style="width:100%;border-radius:12px"></a></div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="join"><div><h2>Join the group</h2><p>“I don't turn students away because research is mostly about having a space to explore. All they need to work with me is interest, passion and discipline.” We welcome undergraduate and graduate students and collaborators interested in waste valorization, hydrogen, carbon capture and process modelling.</p></div><div class="btns"><a class="btn pri" href="student-hiring.html">Open MSc &amp; PhD positions</a><a class="btn" href="mailto:{EMAIL}">{EMAIL}</a></div></div></div></section>"""
     page("index.html","SETD Research Group · Dr. Jude A. Okolie","Sustainable Energy Transition and Decarbonization (SETD) research group led by Dr. Jude A. Okolie, Chemical Engineering, Bucknell University.",home)
 
@@ -457,6 +459,8 @@ def build():
     dei=md_paras((CONTENT/"dei.md").read_text().split("\n",1)[1])
     outreach=hero("Outreach &amp; DEI","Outreach","Educational apps and games, STEM outreach, and our commitment to diversity, equity and inclusion.")+f"""
 <section><div class="wrap"><span class="tag">Educational tools</span><h2>Apps, games &amp; learning tools</h2><p class="lede">Interactive tools, virtual reality activities and games developed by Dr. Okolie and team members to make chemical engineering concepts approachable.</p>
+<div class="cols" style="align-items:center;margin-bottom:48px"><div><span class="tag">Open-source app</span><h3 style="font-size:26px">Research Lab Hub: run a research lab in one place</h3><p>A free, open-source platform built by Dr. Okolie where professors manage experimental protocols with PI review, a shared lab inventory and team activity, and keep a private tenure &amp; promotion record. Any research group can use it.</p><p><a class="btn pri" href="lab-hub.html">Learn more about Research Lab Hub →</a></p></div>
+<a href="lab-hub.html"><img src="img/labhub-dashboard.jpg" alt="Research Lab Hub dashboard (sample data)" style="border-radius:12px;border:1px solid var(--line)"></a></div>
 <div class="cols" style="align-items:center"><a href="https://teeap-44e62.web.app/" target="_blank" rel="noopener"><img src="img/teeap-app.jpg" alt="TEEAP app start screen" style="border-radius:12px;border:1px solid var(--line)"></a>
 <div><span class="tag">Interactive app</span><h3 style="font-size:26px">TEEAP: Economic &amp; environmental assessment of subsurface hydrogen production</h3><p>An interactive web app for understanding the economic and environmental assessment of subsurface hydrogen production technology, through a spreadsheet-based activity integrated with virtual reality. Developed by Emma K. Smith, Jude A. Okolie and Ezeagu Princewill.</p><p class="muted">The approach is described in our ASEE 2024 paper, <em>Spreadsheet-based application integrated with virtual reality for teaching economic and environmental assessment of subsurface gasification for hydrogen production</em>.</p><div class="btns"><a class="btn pri" href="https://teeap-44e62.web.app/" target="_blank" rel="noopener">Open the TEEAP app</a><a class="btn" href="https://doi.org/10.18260/1-2--47989" target="_blank" rel="noopener">Read the paper</a></div></div></div>
 <div class="cols" style="align-items:center;margin-top:48px"><div><span class="tag">Interactive app</span><h3 style="font-size:26px">JQUIZZ: AI-driven practice for chemical engineering differential equations</h3><p>A mobile and web app with short, adaptive practice problems built on real engineering scenarios such as reactor dynamics, heat transfer and material balances. An AI engine generates problems, gives step-by-step solution guidance and checks answers in real time, and instructor dashboards track student progress. Developed by Prof. Jude Okolie, Dr. Ezeagu Princewill and Ahuva Limited, and presented at the 2026 AIChE Annual Meeting.</p><div class="btns"><a class="btn pri" href="https://jquizz-2529f.web.app" target="_blank" rel="noopener">Open the JQUIZZ app</a><a class="btn" href="https://studio.m-anage.com/aiche/2026/prelim.cgi/Paper/728339" target="_blank" rel="noopener">AIChE 2026 abstract</a></div></div>
@@ -501,6 +505,7 @@ def build():
 
     build_cube_pages(page)
 
+    page("lab-hub.html","Research Lab Hub · Free, open-source lab management · SETD Research Group","Research Lab Hub: a free, open-source platform for research groups to manage protocols with PI review, lab inventory, team activity and tenure records. Built by Dr. Jude Okolie.",labhub_body())
     page("student-hiring.html","Student Hiring · Graduate Research Assistants (MSc/PhD) · SETD Research Group","Fully funded MSc and PhD research assistant positions with the SETD group in collaboration with McGill University: critical mineral recovery from spent lithium batteries and rare earth recovery.",hiring_body(EMAIL))
 
 build()
