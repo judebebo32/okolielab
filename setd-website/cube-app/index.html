@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Cube Lab · 3D cube practice · SETD Research Group</title>
+<meta name="description" content="Cube Lab: practise and solve 2×2, 3×3, 4×4, 5×5 and mirror cubes in 3D, with a timer and a step-by-step solver. Free, from Dr. Jude Okolie's Puzzle Corner.">
+<meta name="theme-color" content="#0F2B46">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cube Lab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--navy:#0F2B46;--orange:#E87722;--ink:#E9EEF3;--muted:#9FB0C2;--panel:#16324F;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 35%,#1d4166 0%,#0F2B46 55%,#0a1e31 100%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px}
+header a.back{color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap}
+header h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.01em}
+header h1 span{color:var(--orange)}
+header .sp{flex:1}
+#btn-install{display:none}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:rgba(255,255,255,.14)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+button.on{background:#fff;color:var(--navy);border-color:#fff;font-weight:700}
+#picker{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;scrollbar-width:none}
+#picker button{white-space:nowrap;font-size:14px;padding:7px 12px;border-radius:999px}
+main{position:relative;flex:1;min-height:0}
+#scene{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hud{position:absolute;left:14px;top:4px;right:14px;display:flex;gap:16px;align-items:baseline;pointer-events:none}
+#timer{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#moves,#best{font-size:14px;color:var(--muted)}
+#puzzle-name{position:absolute;right:14px;bottom:8px;font-size:13px;color:var(--muted)}
+#scramble-text{position:absolute;left:14px;bottom:8px;right:120px;font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel{padding:8px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.status{font-size:14px;color:var(--muted);min-height:20px}
+.status.ok{color:#7ee2a1;font-weight:600}.status.err{color:#ff9a8a}
+.solrow[hidden]{display:none}.solrow{display:flex;gap:8px;align-items:center}
+#solution{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:14px;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 10px;overflow-x:auto;white-space:nowrap}
+#solution span.done{opacity:.35}#solution span.cur{background:var(--orange);color:#fff;border-radius:4px;padding:0 3px}
+.controls{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.controls button{padding:10px 4px;font-size:14px}
+#padwrap{display:none}
+body.pad-open #padwrap{display:block}
+#pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#pad button{padding:8px 0;font-weight:700;font-family:ui-monospace,Menlo,monospace}
+#layer-sel{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:6px}
+#layer-sel button{padding:4px 12px}
+.foot{font-size:12px;color:var(--muted);text-align:center;padding-bottom:4px}
+.foot a{color:var(--muted)}
+@media (min-width:900px){
+ body{display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto auto 1fr;}
+ header{grid-column:1/3}#picker{grid-column:1/3}
+ main{grid-column:1;grid-row:3}
+ .side{grid-column:2;grid-row:3;overflow:auto;border-left:1px solid var(--line)}
+ .controls{grid-template-columns:repeat(3,1fr)}
+ #padwrap{display:block}
+ #btn-pad{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../rubiks-cube.html">← Puzzle Corner</a>
+  <h1>Cube <span>Lab</span></h1>
+  <div class="sp"></div>
+  <button id="btn-install">📲 Install app</button>
+</header>
+<nav id="picker" aria-label="Choose a puzzle"></nav>
+<main>
+  <canvas id="scene" aria-label="3D puzzle: drag a face to turn it, drag the background to look around"></canvas>
+  <div class="hud"><span id="timer">0.00</span><span id="moves">0 moves</span><span id="best"></span></div>
+  <div id="scramble-text"></div>
+  <div id="puzzle-name"></div>
+</main>
+<div class="side">
+<div class="panel">
+  <div id="status" class="status">Loading…</div>
+  <div class="solrow" id="solrow" hidden><div id="solution" hidden></div><button id="btn-step" disabled>Step</button><button id="btn-play" disabled>Play</button></div>
+  <div class="controls">
+    <button id="btn-scramble" class="pri">Scramble</button>
+    <button id="btn-undo">Undo</button>
+    <button id="btn-solve">Solve</button>
+    <button id="btn-reset">Reset</button>
+    <button id="btn-view">View</button>
+    <button id="btn-pad">Moves</button>
+  </div>
+  <div id="padwrap"><div id="layer-sel" hidden></div><div id="pad"></div></div>
+  <div class="foot">Drag a face to turn it · drag the background to look around · <a id="tutorial-link" href="../rubiks-cube.html">How to solve it</a><br>Cube Lab by <a href="../index.html">Dr. Jude Okolie's SETD group</a></div>
+</div>
+</div>
+<script type="module" src="app.js"></script>
+<script>
+// install as an app (Android / desktop Chrome & Edge); iPhone uses Share → Add to Home Screen
+let deferred = null;
+const ib = document.getElementById('btn-install');
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; ib.style.display = 'inline-block'; });
+if (isIOS && !standalone) ib.style.display = 'inline-block';
+ib.onclick = async () => {
+  if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; ib.style.display = 'none'; }
+  else alert('To install Cube Lab on your iPhone or iPad: tap the Share button in Safari, then "Add to Home Screen".');
+};
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>

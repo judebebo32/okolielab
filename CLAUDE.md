@@ -10,6 +10,7 @@ Live at https://okolielab.netlify.app. Netlify publishes the `setd-website/` fol
 - `src/content/chapters.txt` lists book chapters (newest first, same citation style); they appear under Book chapters on the Publications page, followed by Books and the Patent (`PATENT` in `src/build.py`).
 - `src/content/*.md` hold longer verbatim text (bios, teaching, DEI, awards, courses).
 - Puzzle Corner section (`rubiks-cube*.html`: 2x2, 3x3, Pyraminx, mirror, 4x4, Megaminx, Helicopter): text and algorithms live in `src/cube_pages.py`; diagrams are drawn by the simulators in `src/puzzles.py`, and the build stops if a printed algorithm no longer does what its step says. The request form is a Netlify form named `cube-request`.
+- Cube Lab app (`setd-website/cube-app/`, installable PWA): sources in `src/cube-app/` (`src/app.js` = three.js puzzle engine and UI, `src/solver-worker.js` = cubejs Kociemba 3x3 solver + exact 2x2 solver, `public/` = index.html, manifest, service worker, icons). After editing `src/`, run `npm install && npm run build` in `src/cube-app/` to refresh the committed bundle in `dist/`; `python3 src/build.py` then copies `public/` + `dist/` into `setd-website/cube-app/` and stamps the service-worker cache version.
 - Styling: `setd-website/style.css`. Images: `setd-website/img/`.
 - After building, check that every page loads with no broken images before pushing.
 

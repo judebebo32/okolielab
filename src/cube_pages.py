@@ -368,7 +368,7 @@ TUTORIALS = [
 ]
 
 def subnav(current):
-    items = [("rubiks-cube.html", "Overview")] + [(h, t) for h, t, *_ in TUTORIALS] + [("rubiks-cube-request.html", "Request a tutorial or cube")]
+    items = [("rubiks-cube.html", "Overview"), ("cube-app/", "🧊 Cube Lab 3D app")] + [(h, t) for h, t, *_ in TUTORIALS] + [("rubiks-cube-request.html", "Request a tutorial or cube")]
     return '<nav class="chips cube-subnav" aria-label="Puzzle Corner pages">' + "".join(
         f'<a class="chip{" on" if h == current else ""}" href="{h}"{" aria-current=\"page\"" if h == current else ""}>{t}</a>' for h, t in items) + "</nav>"
 
@@ -388,8 +388,19 @@ def notation_cube(big=False):
             '"Clockwise" always means clockwise as if you were looking straight at that face. Hold the cube the way each step says, and keep it in that position while you do a sequence.</p></div>'
             f'<table class="cube-table"><tbody>{trs}</tbody></table></div>')
 
+APP_HASH = {"rubiks-cube-2x2.html": "2x2", "rubiks-cube-3x3.html": "3x3", "rubiks-cube-4x4.html": "4x4", "rubiks-cube-mirror.html": "mirror"}
+
+def app_block(puzzle, name):
+    """Invitation to practise this puzzle in the 3D Cube Lab app."""
+    return (f'<section style="padding-top:0"><div class="wrap"><div class="cube-app-cta"><div><span class="tag">Practise in 3D</span><h2>Try it in Cube Lab</h2>'
+            f'<p>Turn a 3D {name} with your finger or mouse, scramble it, time yourself, and press Solve to watch the solution one move at a time. Works on phones and installs like an app.</p></div>'
+            f'<a class="btn pri" href="cube-app/#{puzzle}">Open the {name} in Cube Lab →</a></div></div></section>')
+
 def tutorial_page(fname, h1, lede, body):
-    return (f'<div class="page-hero cube-hero"><div class="wrap"><span class="tag">Puzzle Corner</span><h1>{h1}</h1><p>{lede}</p>{subnav(fname)}</div></div>' + body + cta())
+    extra = ""
+    if fname in APP_HASH:
+        extra = app_block(APP_HASH[fname], {"2x2": "2×2 cube", "3x3": "3×3 cube", "4x4": "4×4 cube", "mirror": "mirror cube"}[APP_HASH[fname]])
+    return (f'<div class="page-hero cube-hero"><div class="wrap"><span class="tag">Puzzle Corner</span><h1>{h1}</h1><p>{lede}</p>{subnav(fname)}</div></div>' + body + extra + cta())
 
 def video_block(src, poster, title, caption):
     """Short clip of Dr. Okolie solving the puzzle, with background music. Plays muted in a loop; tap to unmute."""
@@ -404,8 +415,13 @@ def page_landing():
         for h, t, d, fig, lvl in TUTORIALS)
     return f"""<div class="page-hero cube-hero"><div class="wrap cube-hero-grid"><div><span class="tag">Beyond the lab</span><h1>Dr. Okolie's puzzle corner</h1>
 <p>Solving Rubik's cubes and other twisty puzzles is one of Dr. Okolie's hobbies. These free tutorials take you from a scrambled puzzle to a solved one, step by step: four cubes, a pyramid, a 12-sided Megaminx and the shape-shifting Helicopter cube.</p>
-<div class="btns" style="margin-top:24px"><a class="btn pri" href="rubiks-cube-3x3.html">Learn the 3×3</a><a class="btn" href="rubiks-cube-request.html">Request a tutorial or cube</a></div></div>
+<div class="btns" style="margin-top:24px"><a class="btn pri" href="cube-app/">Play in 3D: Cube Lab</a><a class="btn" href="rubiks-cube-3x3.html">Learn the 3×3</a><a class="btn" href="rubiks-cube-request.html">Request a tutorial or cube</a></div></div>
 <div class="cube-hero-art">{svg_3x3("scrambled", 230)}</div></div></div>
+<section style="padding-bottom:0"><div class="wrap"><div class="cube-app-cta cube-app-feature"><div><span class="tag">New · free app</span><h2>Cube Lab: practise in 3D</h2>
+<p>Scramble and solve 2×2, 3×3, 4×4, 5×5 and mirror cubes in 3D, right in your browser. Drag a face to turn it, time your solves, keep your personal best, and press <b>Solve</b> to watch the solution step by step. On a phone, add it to your home screen and it works like an app, even offline.</p>
+<div class="btns"><a class="btn pri" href="cube-app/">Open Cube Lab →</a></div>
+<p class="muted" style="font-size:14px;margin-top:12px"><b>Install on iPhone/iPad:</b> open Cube Lab in Safari, tap Share, then Add to Home Screen. <b>Android:</b> open it in Chrome and tap Install app.</p></div>
+<a href="cube-app/"><img src="cube-app/icon-512.png" alt="Cube Lab app icon: a 3D Rubik's cube" width="220" height="220" style="border-radius:28px"></a></div></div></section>
 <section><div class="wrap cols" style="align-items:start"><div><span class="tag">A hobby that teaches</span><h2>Why a cube?</h2>
 <p class="muted">Dr. Okolie has used the Rubik's cube to explain complex topics, and he has delivered a talk titled <em>Understanding Process Simulators with the Rubik's Cube</em>, which compares working with a process simulator to solving a cube.</p>
 <p class="muted">The two have a lot in common. A cube is a system of connected parts: turn one face and pieces on four other faces move with it. A process flowsheet works the same way, where changing one unit changes the streams going into the next. In both, it helps to break a big problem into stages, use a small set of tested moves, and check the state of the whole system after every step.</p></div>
