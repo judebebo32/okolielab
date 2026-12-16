@@ -34,6 +34,14 @@ const MIRROR_SHIFT = { x: 0.22, y: -0.3, z: 0.14 };
 
 // ---------------------------------------------------------------- scene
 const canvas = document.getElementById('scene');
+(function checkWebGL() {
+  const t = document.createElement('canvas');
+  if (!(window.WebGLRenderingContext && (t.getContext('webgl2') || t.getContext('webgl')))) {
+    document.getElementById('status').textContent = "Sorry, this browser can't show 3D graphics (WebGL is turned off or not supported). Try an up-to-date Chrome, Safari, Edge or Firefox.";
+    document.getElementById('status').className = 'status err';
+    throw new Error('WebGL unavailable');
+  }
+})();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
