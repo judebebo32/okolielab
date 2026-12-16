@@ -1,7 +1,7 @@
 {
   "name": "Cube Lab — 3D cube practice",
   "short_name": "Cube Lab",
-  "description": "Practise and solve 2×2, 3×3, 4×4, 5×5 and mirror cubes in 3D, with a timer and a step-by-step solver.",
+  "description": "Practise and solve 2×2, 3×3, 4×4, 5×5 and mirror cubes, the Pyraminx and the Megaminx in 3D, with a timer and a step-by-step solver.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

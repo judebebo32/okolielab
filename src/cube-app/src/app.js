@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildPoly, polyCore, layerPieces, moveQuat, polyNotation, polyParse, polySolved, polyColorsAt, polyPieceModel, polyMovePerm, applyPerm } from './poly.js';
 
 // ---------------------------------------------------------------- puzzles
 const PUZZLES = {
@@ -12,6 +13,8 @@ const PUZZLES = {
   '4x4': { n: 4, name: '4×4 cube', scramble: 40, solver: 'retrace' },
   '5x5': { n: 5, name: '5×5 cube', scramble: 60, solver: 'retrace' },
   'mirror': { n: 3, name: 'Mirror cube', scramble: 22, solver: '3x3', mirror: true },
+  'pyraminx': { n: 3, name: 'Pyraminx', scramble: 11, solver: 'pyraminx', poly: 'pyraminx', camDist: 10 },
+  'megaminx': { n: 3, name: 'Megaminx', scramble: 70, solver: 'retrace', poly: 'megaminx' },
 };
 const COLORS = { U: 0xffffff, D: 0xffd500, F: 0x009b48, B: 0x0046ad, R: 0xb71234, L: 0xff5800 };
 const FACE_DIRS = { U: [0, 1, 0], D: [0, -1, 0], R: [1, 0, 0], L: [-1, 0, 0], F: [0, 0, 1], B: [0, 0, -1] };
@@ -61,7 +64,7 @@ controls.enablePan = false; controls.enableDamping = true; controls.minDistance 
 
 function frameCamera() {
   const n = state.def.n;
-  const dist = 3.2 * n + 3;
+  const dist = state.def.camDist || 3.2 * n + 3;
   camera.position.set(dist * 0.62, dist * 0.55, dist * 0.78);
   controls.target.set(0, 0, 0); controls.update();
 }
@@ -74,6 +77,71 @@ function resize() {
     camera.updateProjectionMatrix();
   }
 }
+
+
+// ---------------------------------------------------------------- direction arrows
+// A curved arrow around the turning layer: shown for the next move of a solution, and briefly
+// whenever a move button is pressed, so it is always clear which way a layer turns.
+const arrowGroup = new THREE.Group(); scene.add(arrowGroup);
+const arrowMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xff5a00, emissiveIntensity: 0.55, roughness: 0.4, toneMapped: false, depthTest: false, transparent: true, opacity: 0.95 });
+arrowGroup.renderOrder = 10;
+let arrowMove = null, arrowTemp = false, arrowDirty = false;
+function arrowParams(mv) {
+  if (mv.poly) {
+    const m = state.poly.G.moves[mv.m], A = state.poly.G.arrow[m.kind];
+    return { axis: m.axis.clone().normalize(), offset: A.offset, radius: A.radius, sign: -Math.sign(mv.turns), half: Math.abs(mv.turns) === 2 };
+  }
+  const n = state.n;
+  return { axis: AXES[mv.axis].clone(), offset: mv.layer / 2, radius: (n / 2) * Math.SQRT2 + 0.18, sign: mv.turns === 2 ? 1 : Math.sign(mv.turns), half: mv.turns === 2 };
+}
+function buildArrow(mv) {
+  while (arrowGroup.children.length) { const c = arrowGroup.children.pop(); c.geometry.dispose(); }
+  const { axis, offset, radius, sign, half } = arrowParams(mv);
+  let u = new THREE.Vector3(0, 1, 0).cross(axis);
+  if (u.lengthSq() < 1e-6) u = new THREE.Vector3(1, 0, 0).cross(axis);
+  u.normalize();
+  const v = axis.clone().cross(u);
+  const cam = camera.position.clone().normalize();
+  const cp = cam.clone().addScaledVector(axis, -cam.dot(axis));
+  const mid = cp.lengthSq() > 1e-4 ? Math.atan2(cp.dot(v), cp.dot(u)) : 0;
+  const span = (half ? 220 : 130) * Math.PI / 180;
+  const pts = [];
+  const N = 40;
+  for (let i = 0; i <= N; i++) {
+    const th = mid + sign * (-span / 2 + span * i / N);
+    pts.push(axis.clone().multiplyScalar(offset).addScaledVector(u, radius * Math.cos(th)).addScaledVector(v, radius * Math.sin(th)));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const thick = Math.max(0.055, radius * 0.035);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, thick, 10, false), arrowMat); tube.renderOrder = 10;
+  arrowGroup.add(tube);
+  const end = pts[N], tan = curve.getTangent(1).normalize();
+  const head = new THREE.Mesh(new THREE.ConeGeometry(thick * 3.2, thick * 7, 18), arrowMat);
+  head.position.copy(end).addScaledVector(tan, thick * 2.5);
+  head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); head.renderOrder = 10;
+  arrowGroup.add(head);
+}
+let arrowToken = 0;
+function showArrow(mv, temporary = false) { arrowMove = mv; arrowTemp = temporary; arrowToken++; buildArrow(mv); }
+function fadeArrowSoon() {
+  // keep a button's arrow on screen briefly after the turn so it can be seen, then show the next solution move (if any)
+  const tok = arrowToken;
+  setTimeout(() => { if (tok === arrowToken && arrowTemp) { hideArrow(true); updateArrow(); } }, 700);
+}
+function hideArrow(onlyTemp = false) {
+  if (onlyTemp && !arrowTemp) return;
+  arrowMove = null; arrowTemp = false;
+  while (arrowGroup.children.length) { const c = arrowGroup.children.pop(); c.geometry.dispose(); }
+}
+function updateArrow() {
+  if (animating || queue.length) return;
+  if (arrowTemp) return;
+  if (solutionMoves.length && solutionIdx < solutionMoves.length) {
+    const mv = moveFromNotation(solutionMoves[solutionIdx]);
+    if (mv) showArrow(mv, false);
+  } else if (!arrowTemp) hideArrow();
+}
+controls.addEventListener('change', () => { arrowDirty = true; });
 
 // ---------------------------------------------------------------- building a puzzle
 const stickerGeoCache = {};
@@ -99,7 +167,15 @@ function mirrorRange(axis, i) { // i in -1,0,1 (3x3 mirror): extents along axis
 
 function buildPuzzle(id) {
   while (puzzleRoot.children.length) puzzleRoot.remove(puzzleRoot.children[0]);
+  hideArrow();
   const def = PUZZLES[id], n = def.n, h = (n - 1) / 2;
+  if (def.poly) {
+    const P = buildPoly(def.poly, puzzleRoot);
+    puzzleRoot.add(polyCore(P));
+    state = { id, def, n, h, poly: P, cubies: P.pieces, stickers: P.stickers };
+    frameCamera();
+    return;
+  }
   const cubies = [], stickers = [];
   for (let xi = 0; xi < n; xi++) for (let yi = 0; yi < n; yi++) for (let zi = 0; zi < n; zi++) {
     const home = [xi - h, yi - h, zi - h];
@@ -167,6 +243,16 @@ function nextAnimation() {
   const job = queue.shift();
   if (!job) { animating = null; afterIdle(); return; }
   const { move, opts } = job;
+  if (move.noop) { animating = { noop: true, opts, dur: 0 }; finishAnimation(); return; }
+  if (move.poly) {
+    const pieces = layerPieces(state.poly, move);
+    const dur = opts.instant ? 0 : (opts.duration || (Math.abs(move.turns) === 2 ? 260 : 190)) * (queue.length > 3 ? 0.5 : 1);
+    animating = { poly: true, pieces, starts: pieces.map(p => p.quaternion.clone()), move, opts, dur, start: performance.now() };
+    if (move.showArrow) showArrow(move, true);
+    if (dur === 0) finishAnimation();
+    return;
+  }
+  if (move.showArrow) showArrow(move, true);
   const pivot = new THREE.Object3D(); puzzleRoot.add(pivot);
   const cubies = layerCubies(move);
   cubies.forEach(c => pivot.attach(c));
@@ -177,6 +263,16 @@ function nextAnimation() {
 }
 function finishAnimation() {
   const a = animating;
+  if (a.noop) { if (a.opts.onDone) a.opts.onDone(); nextAnimation(); return; }
+  if (a.poly) {
+    const q = moveQuat(state.poly, a.move);
+    a.pieces.forEach((p, i) => p.quaternion.copy(q).multiply(a.starts[i]).normalize());
+    if (a.move.showArrow) fadeArrowSoon();
+    if (a.opts.onDone) a.opts.onDone();
+    nextAnimation();
+    return;
+  }
+  if (a.move.showArrow) fadeArrowSoon();
   a.pivot.setRotationFromAxisAngle(a.axis, a.angle);
   a.pivot.updateMatrixWorld(true);
   a.cubies.forEach(c => { puzzleRoot.attach(c); snapCubie(c); });
@@ -188,15 +284,22 @@ function tick(now) {
   if (animating && animating.dur > 0) {
     const t = Math.min(1, (now - animating.start) / animating.dur);
     const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-    animating.pivot.setRotationFromAxisAngle(animating.axis, animating.angle * e);
+    if (animating.poly) {
+      const q = moveQuat(state.poly, animating.move, e);
+      animating.pieces.forEach((p, i) => p.quaternion.copy(q).multiply(animating.starts[i]));
+    } else animating.pivot.setRotationFromAxisAngle(animating.axis, animating.angle * e);
     if (t >= 1) finishAnimation();
   }
 }
 
-function invert(m) { return { axis: m.axis, layer: m.layer, turns: m.turns === 2 ? 2 : -m.turns }; }
+function invert(m) {
+  if (m.poly) return { poly: true, m: m.m, turns: -m.turns };
+  return { axis: m.axis, layer: m.layer, turns: m.turns === 2 ? 2 : -m.turns };
+}
 
 // notation ---------------------------------------------------------------
 function moveFromNotation(tok) {
+  if (state.poly) return polyParse(state.poly, tok);
   // supports R, R', R2, and inner layers like 2R / 3U (counted from that face)
   const m = tok.match(/^(\d?)([URFDLB])(2|'|2')?$/);
   if (!m) return null;
@@ -209,6 +312,7 @@ function moveFromNotation(tok) {
   return { axis: fm.axis, layer, turns };
 }
 function moveToNotation(mv) {
+  if (mv.poly) return polyNotation(state.poly, mv);
   const n = state.n, outer = n - 1;
   const names = { x: ['R', 'L'], y: ['U', 'D'], z: ['F', 'B'] }[mv.axis];
   if (n === 3 && mv.layer === 0) {
@@ -245,6 +349,7 @@ function facelets() {
   return out;
 }
 function isSolved() {
+  if (state.poly) return polySolved(state.poly);
   const fl = facelets();
   return Object.values(fl).every(arr => arr.every(c => c === arr[0]));
 }
@@ -302,6 +407,7 @@ function doMove(mv, { user = true, record = true, fromSolution = false, instant 
 }
 let solvedViaHelp = false;
 function afterIdle() {
+  updateArrow();
   if (scrambled && isSolved()) {
     scrambled = false;
     const t = timerOn ? performance.now() - timerStart : 0;
@@ -322,7 +428,7 @@ function afterIdle() {
     updatePlayButton();
   }
 }
-function clearSolution() { solutionMoves = []; solutionIdx = 0; playing = false; ui.solution.innerHTML = ''; ui.solution.hidden = true; document.getElementById('solrow').hidden = true; updatePlayButton(); }
+function clearSolution() { hideArrow(); solutionMoves = []; solutionIdx = 0; playing = false; ui.solution.innerHTML = ''; ui.solution.hidden = true; document.getElementById('solrow').hidden = true; updatePlayButton(); }
 function renderSolution() {
   ui.solution.hidden = !solutionMoves.length; document.getElementById('solrow').hidden = !solutionMoves.length;
   ui.solution.innerHTML = solutionMoves.map((m, i) => `<span class="${i < solutionIdx ? 'done' : i === solutionIdx ? 'cur' : ''}">${m}</span>`).join(' ');
@@ -335,16 +441,30 @@ function updatePlayButton() {
 function stepSolution() {
   if (solutionIdx >= solutionMoves.length) { playing = false; updatePlayButton(); return; }
   const mv = moveFromNotation(solutionMoves[solutionIdx]);
+  mv.showArrow = true;
   solutionIdx++; renderSolution(); updatePlayButton();
   solvedViaHelp = true;
   doMove(mv, { fromSolution: true });
-  enqueue({ axis: 'x', layer: 999, turns: 0 }, { instant: true, onDone: () => { if (playing) setTimeout(() => playing && stepSolution(), 120); } });
+  enqueue({ noop: true }, { instant: true, onDone: () => { if (playing) setTimeout(() => playing && stepSolution(), 120); } });
 }
 
 function scramble() {
   if (animating || queue.length) return;
   clearSolution();
   const n = state.n, len = state.def.scramble, toks = [];
+  if (state.poly) {
+    const mv = state.poly.G.moves;
+    const main = mv.map((m, i) => i).filter(i => mv[i].kind !== 'tip');
+    let last = -1;
+    while (toks.length < len) {
+      const i = main[Math.floor(Math.random() * main.length)];
+      if (i === last) continue;
+      last = i;
+      const t = state.id === 'megaminx' ? [1, -1, 2, -2][Math.floor(Math.random() * 4)] : (Math.random() < 0.5 ? 1 : -1);
+      toks.push(polyNotation(state.poly, { m: i, turns: t }));
+    }
+    mv.forEach((m, i) => { if (m.kind === 'tip') { const k = Math.floor(Math.random() * 3); if (k) toks.push(polyNotation(state.poly, { m: i, turns: k === 1 ? 1 : -1 })); } });
+  } else {
   const faces = state.id === '2x2' ? ['R', 'U', 'F'] : ['R', 'L', 'U', 'D', 'F', 'B'];
   let lastAxis = '';
   while (toks.length < len) {
@@ -355,6 +475,7 @@ function scramble() {
     const maxDepth = Math.floor(n / 2);
     const depth = n >= 4 && Math.random() < 0.4 ? 2 + Math.floor(Math.random() * (maxDepth - 1)) : 1;
     toks.push((depth > 1 ? depth : '') + f + ['', "'", '2'][Math.floor(Math.random() * 3)]);
+  }
   }
   toks.forEach(t => doMove(moveFromNotation(t), { user: false, instant: true }));
   ui.scrambleText.textContent = toks.join(' ');
@@ -373,7 +494,7 @@ function reset() {
   buildPuzzle(state.id);
   trail = []; undoStack = []; moveCount = 0; scrambled = false; timerOn = false;
   ui.moves.textContent = '0 moves'; ui.timer.textContent = '0.00'; ui.scrambleText.textContent = '';
-  clearSolution(); setStatus('Solved cube. Press Scramble to start.');
+  clearSolution(); setStatus('Solved. Press Scramble to start.');
 }
 
 // solver worker -------------------------------------------------------------
@@ -385,8 +506,39 @@ function getWorker() {
   }
   return worker;
 }
-function ask(kind, facelets) {
-  return new Promise(res => { const id = ++reqId; pending[id] = res; getWorker().postMessage({ id, kind, facelets }); });
+function ask(kind, facelets, extra = {}) {
+  return new Promise(res => { const id = ++reqId; pending[id] = res; getWorker().postMessage({ id, kind, facelets, ...extra }); });
+}
+let pyraModel = null;
+function pyraminxModel() {
+  if (!pyraModel) {
+    const P = state.poly;
+    const layers = P.G.moves.map((m, i) => (m.kind === 'layer' ? i : -1)).filter(i => i >= 0);
+    pyraModel = polyPieceModel(P, ['e', 'c'], layers);
+  }
+  return pyraModel;
+}
+async function solvePyraminx() {
+  const P = state.poly, model = pyraminxModel();
+  let colors = polyColorsAt(P);
+  const r = await ask('pieces', colors, { model: { classes: model.classes, moves: model.moves }, home: model.home });
+  if (!r.ok) throw new Error(r.error);
+  const sol = r.solution ? r.solution.split(/\s+/) : [];
+  sol.forEach(t => { colors = applyPerm(colors, model.moves.find(m => m.name === t).perm); });
+  // then turn each tip to match the centres below it
+  P.G.moves.forEach((m, i) => {
+    if (m.kind !== 'tip') return;
+    const vi = P.G.moves.slice(0, i).filter(x => x.kind === 'tip').length;
+    const tipSlots = P.G.facelets.map((f, j) => (f.key === 't' + vi ? j : -1)).filter(j => j >= 0);
+    const perm = polyMovePerm(P, { m: i, turns: 1 });
+    const ok = (c) => tipSlots.every(j => c[j] === c[P.G.facelets.findIndex(g => g.face === P.G.facelets[j].face && g.key[0] === 'c')]);
+    let c = colors;
+    for (let k = 0; k < 3; k++) {
+      if (ok(c)) { if (k) sol.push(polyNotation(P, { m: i, turns: k === 1 ? 1 : -1 })); colors = c; break; }
+      c = applyPerm(c, perm);
+    }
+  });
+  return sol;
 }
 async function solve() {
   if (animating || queue.length) return;
@@ -395,7 +547,13 @@ async function solve() {
   const kind = state.def.solver;
   if (kind === 'retrace') {
     sol = trail.slice().reverse().map(invert).map(moveToNotation);
-    setStatus(`Solution: retracing the ${sol.length} moves since the cube was solved (a full ${state.n}×${state.n} solver is coming).`);
+    setStatus(`Solution: retracing the ${sol.length} moves since the puzzle was solved.`);
+  } else if (kind === 'pyraminx') {
+    setStatus('Thinking…');
+    ui.btnSolve.disabled = true;
+    try { sol = await solvePyraminx(); } catch (err) { ui.btnSolve.disabled = false; setStatus('Sorry, the solver could not read this position. Try Reset.', 'err'); return; }
+    ui.btnSolve.disabled = false;
+    setStatus(`Solution in ${sol.length} moves (the shortest possible). Press Play to watch it, or Step to go one move at a time.`);
   } else {
     setStatus('Thinking… (the first solve takes a few seconds)');
     ui.btnSolve.disabled = true;
@@ -406,12 +564,17 @@ async function solve() {
     sol = r.solution ? r.solution.split(/\s+/) : [];
     setStatus(`Solution in ${sol.length} moves. Press Play to watch it, or Step to go one move at a time.`);
   }
-  solutionMoves = sol; solutionIdx = 0; playing = false; renderSolution(); updatePlayButton();
+  solutionMoves = sol; solutionIdx = 0; playing = false; renderSolution(); updatePlayButton(); updateArrow();
 }
 
 // pad (face buttons) ---------------------------------------------------------
 function buildPad() {
   const n = state.n;
+  if (state.poly) {
+    ui.pad.innerHTML = state.poly.G.moves.map(m => `<button data-p="${m.name}">${m.name}</button><button data-p="${m.name}'">${m.name}'</button>`).join('');
+    ui.layerSel.hidden = true; ui.layerSel.innerHTML = '';
+    return;
+  }
   const faces = ['U', 'D', 'L', 'R', 'F', 'B'];
   let html = faces.map(f => `<button data-m="${f}">${f}</button><button data-m="${f}'">${f}'</button>`).join('');
   if (n === 3 && !state.def.mirror) html += ['M', 'E', 'S'].map(s => `<button data-s="${s}">${s}</button><button data-s="${s}'">${s}'</button>`).join('');
@@ -423,13 +586,15 @@ function buildPad() {
 }
 ui.pad.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || animating && queue.length > 4) return;
-  if (b.dataset.m) {
+  if (b.dataset.p) {
+    const mv = moveFromNotation(b.dataset.p); mv.showArrow = true; doMove(mv);
+  } else if (b.dataset.m) {
     const tok = (padDepth > 1 ? padDepth : '') + b.dataset.m;
-    doMove(moveFromNotation(tok));
+    const mv = moveFromNotation(tok); mv.showArrow = true; doMove(mv);
   } else if (b.dataset.s) {
     const s = b.dataset.s[0], prime = b.dataset.s.length > 1;
     const base = { M: { axis: 'x', t: 1 }, E: { axis: 'y', t: 1 }, S: { axis: 'z', t: -1 } }[s];
-    doMove({ axis: base.axis, layer: 0, turns: prime ? -base.t : base.t });
+    doMove({ axis: base.axis, layer: 0, turns: prime ? -base.t : base.t, showArrow: true });
   }
 });
 ui.layerSel.addEventListener('click', (e) => {
@@ -448,6 +613,12 @@ function onPointerDown(e) {
   const hits = ray.intersectObjects(state.cubies, true).filter(h => h.object.visible && h.face);
   if (!hits.length) { controls.enabled = true; return; }
   const hit = hits[0];
+  if (state.poly) {
+    controls.enabled = false;
+    drag = { x: e.clientX, y: e.clientY, piece: hit.object.userData.piece, point: hit.point.clone(), id: e.pointerId, poly: true };
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
   const cubie = hit.object.userData.cubie || hit.object.parent;
   const nWorld = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
   const ax = [Math.abs(nWorld.x), Math.abs(nWorld.y), Math.abs(nWorld.z)];
@@ -463,6 +634,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.hypot(dx, dy) < 14) return;
+  if (drag.poly) { polyDrag(dx, dy); return; }
   const n = drag.normal, k = n.findIndex(v => v !== 0);
   let best = null;
   for (let a = 0; a < 3; a++) {
@@ -485,6 +657,26 @@ canvas.addEventListener('pointermove', (e) => {
   if (state.def.mirror && layer === 0) { setStatus('On the mirror cube, turn the outer faces.'); return; }
   doMove({ axis, layer, turns: sign });
 });
+function polyDrag(dx, dy) {
+  const P = state.poly, d = drag; drag = null;
+  const len = Math.hypot(dx, dy);
+  let best = null;
+  P.G.moves.forEach((m, i) => {
+    if (m.kind === 'tip') return;
+    if (!layerPieces(P, { m: i }).includes(d.piece)) return;
+    const t = m.axis.clone().cross(d.point); // motion of the touched point for a +angle turn
+    if (t.lengthSq() < 1e-4) return;
+    const p0 = d.point.clone().project(camera), p1 = d.point.clone().addScaledVector(t.normalize(), 0.4).project(camera);
+    const sx = (p1.x - p0.x) * canvas.clientWidth / 2, sy = -(p1.y - p0.y) * canvas.clientHeight / 2;
+    const sl = Math.hypot(sx, sy);
+    if (sl < 3) return;
+    const cos = (dx * sx + dy * sy) / (len * sl);
+    if (!best || Math.abs(cos) > Math.abs(best.cos)) best = { i, cos };
+  });
+  if (!best || Math.abs(best.cos) < 0.5) return;
+  // a +angle turn is anticlockwise seen from outside = turns -1 in our notation
+  doMove({ poly: true, m: best.i, turns: best.cos > 0 ? -1 : 1 });
+}
 function endDrag(e) { if (drag && e.pointerId === drag.id) drag = null; controls.enabled = true; }
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
@@ -507,12 +699,14 @@ function selectPuzzle(id) {
   picker.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
   buildPuzzle(id); buildPad(); reset(); showBest();
   document.getElementById('puzzle-name').textContent = PUZZLES[id].name;
-  document.getElementById('tutorial-link').href = { '2x2': '../rubiks-cube-2x2.html', '3x3': '../rubiks-cube-3x3.html', '4x4': '../rubiks-cube-4x4.html', '5x5': '../rubiks-cube.html', 'mirror': '../rubiks-cube-mirror.html' }[id];
+  document.getElementById('tutorial-link').href = { '2x2': '../rubiks-cube-2x2.html', '3x3': '../rubiks-cube-3x3.html', '4x4': '../rubiks-cube-4x4.html', '5x5': '../rubiks-cube.html', 'mirror': '../rubiks-cube-mirror.html', 'pyraminx': '../rubiks-cube-pyraminx.html', 'megaminx': '../rubiks-cube-megaminx.html' }[id];
   if (history.replaceState) history.replaceState(null, '', '#' + id);
   store('cubelab-puzzle', id);
-  if (PUZZLES[id].solver !== 'retrace' && !worker) setTimeout(() => ask(PUZZLES[id].solver === '2x2' ? 'warm2' : 'warm'), 1500);
+  if (['2x2', '3x3'].includes(PUZZLES[id].solver) && !worker) setTimeout(() => ask(PUZZLES[id].solver === '2x2' ? 'warm2' : 'warm'), 1500);
+  pyraModel = null;
 }
 picker.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectPuzzle(b.dataset.p); });
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (PUZZLES[id] && (!state || state.id !== id)) selectPuzzle(id); });
 
 ui.btnScramble.onclick = scramble; ui.btnUndo.onclick = undo; ui.btnReset.onclick = reset; ui.btnSolve.onclick = solve;
 ui.btnStep.onclick = () => { if (!animating && !queue.length) { playing = false; stepSolution(); } };
@@ -524,9 +718,10 @@ document.getElementById('btn-pad').onclick = (e) => { document.body.classList.to
 selectPuzzle(location.hash.slice(1) || load('cubelab-puzzle') || '3x3');
 function loop(now) {
   resize(); tick(now); controls.update();
+  if (arrowDirty && arrowMove) { arrowDirty = false; buildArrow(arrowMove); }
   if (timerOn) ui.timer.textContent = fmt(now - timerStart);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.cubeLab = { isSolved, facelets, doMove, moveFromNotation, scramble, solve, state: () => state, busy: () => !!animating || queue.length > 0, solution: () => solutionMoves };
+window.cubeLab = { arrows: () => arrowGroup.children.length, isSolved, facelets, doMove, moveFromNotation, scramble, solve, state: () => state, busy: () => !!animating || queue.length > 0, solution: () => solutionMoves };

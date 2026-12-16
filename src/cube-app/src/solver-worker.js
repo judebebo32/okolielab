@@ -120,13 +120,107 @@ function solve2(str) {
   return out.join(' ');
 }
 
+
+// ---------- generic piece solver (Pyraminx without tips) ----------
+// model: { classes: [{ slots: [[facelet, ...], ...] }], moves: [{ name, perm }] } built from the 3D geometry in the app;
+// perm[i] = slot that the sticker in slot i moves to. A class whose pieces never change place only stores twists.
+let pieceModel = null;
+function buildPieceSolver(model, homeColors) {
+  const classes = model.classes.map(c => {
+    const n = c.slots.length, k = c.slots[0].length;
+    const home = c.slots.map(sl => sl.map(f => homeColors[f]));
+    // does any move carry a piece of this class to a different slot?
+    const fixed = model.moves.every(m => c.slots.every(sl => c.slots.some(t => t.includes(m.perm[sl[0]]) && t === sl)));
+    let fact = 1; for (let i = 2; i <= n; i++) fact *= i;
+    const size = (fixed ? 1 : fact) * Math.pow(k, n);
+    return { slots: c.slots, n, k, home, fixed, size };
+  });
+  const FACTS = [1]; for (let i = 1; i < 13; i++) FACTS[i] = FACTS[i - 1] * i;
+  function encodeClass(C, colors) {
+    const pieceAt = [], ori = [];
+    for (let s = 0; s < C.n; s++) {
+      const col = C.slots[s].map(f => colors[f]);
+      let found = false;
+      for (let p = 0; p < C.n && !found; p++) for (let o = 0; o < C.k; o++) {
+        if (col.every((c, j) => c === C.home[p][(j + o) % C.k])) { pieceAt.push(p); ori.push(o); found = true; break; }
+      }
+      if (!found) throw new Error('unreadable piece');
+    }
+    let oi = 0; for (let s = 0; s < C.n; s++) oi = oi * C.k + ori[s];
+    if (C.fixed) return oi;
+    let pi = 0;
+    for (let i = 0; i < C.n; i++) { let sm = 0; for (let j = i + 1; j < C.n; j++) if (pieceAt[j] < pieceAt[i]) sm++; pi += sm * FACTS[C.n - 1 - i]; }
+    return pi * Math.pow(C.k, C.n) + oi;
+  }
+  function decodeClass(C, idx, colors) {
+    const K = Math.pow(C.k, C.n);
+    let oi = idx % K, pi = Math.floor(idx / K);
+    const ori = new Array(C.n);
+    for (let s = C.n - 1; s >= 0; s--) { ori[s] = oi % C.k; oi = Math.floor(oi / C.k); }
+    let pieceAt;
+    if (C.fixed) pieceAt = C.slots.map((_, i) => i);
+    else {
+      const avail = C.slots.map((_, i) => i); pieceAt = [];
+      for (let i = 0; i < C.n; i++) { const f = FACTS[C.n - 1 - i], d = Math.floor(pi / f); pi %= f; pieceAt.push(avail.splice(d, 1)[0]); }
+    }
+    for (let s = 0; s < C.n; s++) C.slots[s].forEach((f, j) => { colors[f] = C.home[pieceAt[s]][(j + ori[s]) % C.k]; });
+  }
+  const nf = homeColors.length;
+  const permute = (colors, perm) => { const out = new Array(nf); for (let i = 0; i < nf; i++) out[perm[i]] = colors[i]; return out; };
+  // move tables per class
+  classes.forEach(C => {
+    C.table = new Uint32Array(C.size * model.moves.length);
+    const tmp = new Array(nf).fill(-1);
+    for (let idx = 0; idx < C.size; idx++) {
+      decodeClass(C, idx, tmp);
+      model.moves.forEach((m, k) => { C.table[idx * model.moves.length + k] = encodeClass(C, permute(tmp, m.perm)); });
+    }
+  });
+  if (classes.length !== 2) throw new Error('expected two piece classes');
+  const [A, B] = classes, M = model.moves.length, N = A.size * B.size;
+  const dist = new Uint8Array(N).fill(255);
+  const start = encodeClass(A, homeColors) * B.size + encodeClass(B, homeColors);
+  dist[start] = 0;
+  let d = 0, found = 1;
+  while (found) {
+    found = 0;
+    for (let i = 0; i < N; i++) {
+      if (dist[i] !== d) continue;
+      const a = Math.floor(i / B.size), b = i - a * B.size;
+      for (let k = 0; k < M; k++) {
+        const j = A.table[a * M + k] * B.size + B.table[b * M + k];
+        if (dist[j] === 255) { dist[j] = d + 1; found++; }
+      }
+    }
+    d++;
+  }
+  return { A, B, M, dist, encode: (colors) => encodeClass(A, colors) * B.size + encodeClass(B, colors), names: model.moves.map(m => m.name) };
+}
+function solvePieces(colors) {
+  const S = pieceModel;
+  let i = S.encode(colors), d = S.dist[i];
+  if (d === 255) throw new Error('unsolvable');
+  const out = [];
+  while (d > 0) {
+    const a = Math.floor(i / S.B.size), b = i - a * S.B.size;
+    for (let k = 0; k < S.M; k++) {
+      const j = S.A.table[a * S.M + k] * S.B.size + S.B.table[b * S.M + k];
+      if (S.dist[j] === d - 1) { out.push(S.names[k]); i = j; d--; break; }
+    }
+  }
+  return out.join(' ');
+}
+
 self.onmessage = (e) => {
-  const { id, kind, facelets } = e.data;
+  const { id, kind, facelets, model, home } = e.data;
   try {
     let solution;
     if (kind === 'warm') { ensureCube(); self.postMessage({ id, ok: true, solution: '' }); return; }
     if (kind === 'warm2') { build2(); self.postMessage({ id, ok: true, solution: '' }); return; }
-    if (kind === '2x2') solution = solve2(facelets);
+    if (kind === 'pieces') {
+      if (!pieceModel) pieceModel = buildPieceSolver(model, home);
+      solution = facelets ? solvePieces(facelets) : '';
+    } else if (kind === '2x2') solution = solve2(facelets);
     else { ensureCube(); solution = Cube.fromString(facelets).solve(); }
     self.postMessage({ id, ok: true, solution: solution.trim() });
   } catch (err) {

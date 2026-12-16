@@ -388,7 +388,7 @@ def notation_cube(big=False):
             '"Clockwise" always means clockwise as if you were looking straight at that face. Hold the cube the way each step says, and keep it in that position while you do a sequence.</p></div>'
             f'<table class="cube-table"><tbody>{trs}</tbody></table></div>')
 
-APP_HASH = {"rubiks-cube-2x2.html": "2x2", "rubiks-cube-3x3.html": "3x3", "rubiks-cube-4x4.html": "4x4", "rubiks-cube-mirror.html": "mirror"}
+APP_HASH = {"rubiks-cube-2x2.html": "2x2", "rubiks-cube-3x3.html": "3x3", "rubiks-cube-4x4.html": "4x4", "rubiks-cube-mirror.html": "mirror", "rubiks-cube-pyraminx.html": "pyraminx", "rubiks-cube-megaminx.html": "megaminx"}
 
 def app_block(puzzle, name):
     """Invitation to practise this puzzle in the 3D Cube Lab app."""
@@ -399,7 +399,7 @@ def app_block(puzzle, name):
 def tutorial_page(fname, h1, lede, body):
     extra = ""
     if fname in APP_HASH:
-        extra = app_block(APP_HASH[fname], {"2x2": "2×2 cube", "3x3": "3×3 cube", "4x4": "4×4 cube", "mirror": "mirror cube"}[APP_HASH[fname]])
+        extra = app_block(APP_HASH[fname], {"2x2": "2×2 cube", "3x3": "3×3 cube", "4x4": "4×4 cube", "mirror": "mirror cube", "pyraminx": "Pyraminx", "megaminx": "Megaminx"}[APP_HASH[fname]])
     return (f'<div class="page-hero cube-hero"><div class="wrap"><span class="tag">Puzzle Corner</span><h1>{h1}</h1><p>{lede}</p>{subnav(fname)}</div></div>' + body + extra + cta())
 
 def video_block(src, poster, title, caption):
@@ -418,7 +418,7 @@ def page_landing():
 <div class="btns" style="margin-top:24px"><a class="btn pri" href="cube-app/">Play in 3D: Cube Lab</a><a class="btn" href="rubiks-cube-3x3.html">Learn the 3×3</a><a class="btn" href="rubiks-cube-request.html">Request a tutorial or cube</a></div></div>
 <div class="cube-hero-art">{svg_3x3("scrambled", 230)}</div></div></div>
 <section style="padding-bottom:0"><div class="wrap"><div class="cube-app-cta cube-app-feature"><div><span class="tag">New · free app</span><h2>Cube Lab: practise in 3D</h2>
-<p>Scramble and solve 2×2, 3×3, 4×4, 5×5 and mirror cubes in 3D, right in your browser. Drag a face to turn it, time your solves, keep your personal best, and press <b>Solve</b> to watch the solution step by step. On a phone, add it to your home screen and it works like an app, even offline.</p>
+<p>Scramble and solve 2×2, 3×3, 4×4, 5×5 and mirror cubes, the Pyraminx and the Megaminx in 3D, right in your browser. Drag a face to turn it, time your solves, keep your personal best, and press <b>Solve</b> to watch the solution step by step, with an arrow showing which way each layer turns. On a phone, add it to your home screen and it works like an app, even offline.</p>
 <div class="btns"><a class="btn pri" href="cube-app/">Open Cube Lab →</a></div>
 <p class="muted" style="font-size:14px;margin-top:12px"><b>Install on iPhone/iPad:</b> open Cube Lab in Safari, tap Share, then Add to Home Screen. <b>Android:</b> open it in Chrome and tap Install app.</p></div>
 <a href="cube-app/"><img src="cube-app/icon-512.png" alt="Cube Lab app icon: a 3D Rubik's cube" width="220" height="220" style="border-radius:28px"></a></div></div></section>
