@@ -39,14 +39,14 @@ def page(fname, title, desc, body):
 </head>
 <body>
 <header class="site-header"><div class="wrap">
-<a class="logo" href="index.html">SETD Research Group<small>Bucknell University · Chemical Engineering</small></a>
+<a class="logo" href="index.html">SETD Research Group <span class="logo-alt">(Okolie’s Lab)</span><small>Bucknell University · Chemical Engineering</small></a>
 <nav class="nav" aria-label="Main">{nav}</nav>
 </div></header>
 <main>
 {body}
 </main>
 <footer class="site-footer"><div class="wrap">
-<div><b>Sustainable Energy Transition &amp; Decarbonization (SETD) Research Group</b>Dr. Jude A. Okolie<br>Department of Chemical Engineering, Bucknell University<br>One Dent Drive, Lewisburg, PA 17837<br><a href="mailto:{EMAIL}">{EMAIL}</a></div>
+<div><b>Sustainable Energy Transition &amp; Decarbonization (SETD) Research Group (Okolie’s Lab)</b>Dr. Jude A. Okolie<br>Department of Chemical Engineering, Bucknell University<br>One Dent Drive, Lewisburg, PA 17837<br><a href="mailto:{EMAIL}">{EMAIL}</a></div>
 <div><b>Pages</b>{foot_pages}</div>
 <div><b>Profiles</b>{foot_links}</div>
 </div></footer>
@@ -337,7 +337,7 @@ def build():
 <section><div class="wrap"><span class="tag">Books</span><h2>Books</h2><p class="lede">Edited volumes and textbooks on biofuels, hydrogen, carbon materials, machine learning and hands-on learning.</p><div class="books">{books}</div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="cols" style="align-items:center;background:#173F35;color:#E6EFEA;border-radius:18px;padding:36px 40px;gap:36px"><div><span class="tag" style="color:#F2B279">Free &amp; open source</span><h2 style="color:#fff;margin-top:6px">Research Lab Hub</h2><p style="color:#CFE0D8">A free lab-management app built by Dr. Okolie and shared with every research group: protocols with PI review, a shared lab inventory, team activity and a private tenure &amp; promotion record.</p><p><a class="btn pri" href="lab-hub.html">Learn more →</a> <a class="btn" style="background:#fff;color:#173F35" href="https://okolielab-hub.netlify.app" target="_blank" rel="noopener">Open the app</a></p></div><a href="lab-hub.html"><img src="img/labhub-dashboard.jpg" alt="Research Lab Hub dashboard (sample data)" style="width:100%;border-radius:12px"></a></div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="join"><div><h2>Join the group</h2><p>“I don't turn students away because research is mostly about having a space to explore. All they need to work with me is interest, passion and discipline.” We welcome undergraduate and graduate students and collaborators interested in waste valorization, hydrogen, carbon capture and process modelling.</p></div><div class="btns">{'<a class="btn pri" href="student-hiring.html">Open MSc &amp; PhD positions</a>' if SHOW_HIRING else f'<a class="btn pri" href="mailto:{EMAIL}?subject=SETD%20research%20inquiry">Email Dr. Okolie</a>'}<a class="btn" href="mailto:{EMAIL}">{EMAIL}</a></div></div></div></section>"""
-    page("index.html","SETD Research Group · Dr. Jude A. Okolie","Sustainable Energy Transition and Decarbonization (SETD) research group led by Dr. Jude A. Okolie, Chemical Engineering, Bucknell University.",home)
+    page("index.html","SETD Research Group (Okolie’s Lab) · Dr. Jude A. Okolie","Sustainable Energy Transition and Decarbonization (SETD) research group led by Dr. Jude A. Okolie, Chemical Engineering, Bucknell University.",home)
 
     # RESEARCH
     rows="".join(f'<div class="split" style="margin-bottom:48px"><img src="img/{img}" alt="" style="aspect-ratio:4/3"><div><span class="tag">Cluster 0{i+1}</span><h2 style="font-size:clamp(26px,3vw,38px)">{t}</h2><p>{d}</p><ul class="muted">{"".join(f"<li>{x}</li>" for x in items)}</ul></div></div>' for i,(t,img,d,items) in enumerate(CLUSTERS))
