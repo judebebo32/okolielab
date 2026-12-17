@@ -368,7 +368,7 @@ TUTORIALS = [
 ]
 
 def subnav(current):
-    items = [("rubiks-cube.html", "Overview"), ("cube-app/", "🧊 Cube Lab 3D app")] + [(h, t) for h, t, *_ in TUTORIALS] + [("rubiks-cube-request.html", "Request a tutorial or cube")]
+    items = [("rubiks-cube.html", "Overview"), ("cube-app/", "🧊 Cube Lab 3D app"), ("rubiks-cube-book.html", "📘 Kids' book")] + [(h, t) for h, t, *_ in TUTORIALS] + [("rubiks-cube-request.html", "Request a tutorial or cube")]
     return '<nav class="chips cube-subnav" aria-label="Puzzle Corner pages">' + "".join(
         f'<a class="chip{" on" if h == current else ""}" href="{h}"{" aria-current=\"page\"" if h == current else ""}>{t}</a>' for h, t in items) + "</nav>"
 
@@ -422,6 +422,9 @@ def page_landing():
 <div class="btns"><a class="btn pri" href="cube-app/">Open Cube Lab →</a></div>
 <p class="muted" style="font-size:14px;margin-top:12px"><b>Install on iPhone/iPad:</b> open Cube Lab in Safari, tap Share, then Add to Home Screen. <b>Android:</b> open it in Chrome and tap Install app.</p></div>
 <a href="cube-app/"><img src="cube-app/icon-512.png" alt="Cube Lab app icon: a 3D Rubik's cube" width="220" height="220" style="border-radius:28px"></a></div></div></section>
+<section style="padding-bottom:0"><div class="wrap"><div class="book-feature"><a href="rubiks-cube-book.html"><img src="img/book-p01.jpg" alt="Cover of Twist, Turn, Solve! A Puzzle Cube Book for Kids" width="935" height="1210" loading="lazy"></a>
+<div><span class="tag">New · book for kids</span><h2>Twist, Turn, Solve!</h2><p class="muted">Dr. Okolie's 52-page puzzle cube book for kids, inspired by his son Pete. Six puzzles, from the 2×2 to the Megaminx, taught one small step at a time with every move shown in pictures.</p>
+<div class="btns"><a class="btn pri" href="rubiks-cube-book.html">Look inside</a><a class="btn" href="rubiks-cube-book.html#full-book">Request the full book</a></div></div></div></div></section>
 <section><div class="wrap cols" style="align-items:start"><div><span class="tag">A hobby that teaches</span><h2>Why a cube?</h2>
 <p class="muted">Dr. Okolie has used the Rubik's cube to explain complex topics, and he has delivered a talk titled <em>Understanding Process Simulators with the Rubik's Cube</em>, which compares working with a process simulator to solving a cube.</p>
 <p class="muted">The two have a lot in common. A cube is a system of connected parts: turn one face and pieces on four other faces move with it. A process flowsheet works the same way, where changing one unit changes the streams going into the next. In both, it helps to break a big problem into stages, use a small set of tested moves, and check the state of the whole system after every step.</p></div>
@@ -686,6 +689,43 @@ def page_thanks():
     return ('<div class="page-hero cube-hero"><div class="wrap"><span class="tag">Puzzle Corner</span><h1>Thank you!</h1><p>Your request has been sent. Dr. Okolie will reply by email.</p></div></div>'
             f'<section><div class="wrap cube-thanks">{svg_3x3("solved", 180)}<div><h2>While you wait</h2><p class="muted">Pick a tutorial and try the first step.</p><div class="btns"><a class="btn pri" href="rubiks-cube.html">All tutorials</a><a class="btn" href="index.html">Back to the lab website</a></div></div></div></section>')
 
+BOOK_PREVIEW = [(1, "Front cover"), (2, "The six puzzles and how the book works"), (3, "Preface: how a cube brought us together"), (5, "Reading the moves, with a picture for every turn"),
+                (8, "Chapter 1: the three 2×2 algorithms, before and after"), (9, "Chapter 1, Step 1: making the white layer"), (12, "Chapter 2 opener: the 3×3 road map"), (36, "Chapter 6 opener: the Megaminx")]
+BOOK_CONTENTS = [("Preface and cube words", "how the book began, the pieces, the faces and how to read the moves", 3), ("Chapter 1: the 2×2 cube", "three algorithms, three steps", 7),
+                 ("Chapter 2: the 3×3 cube", "the classic Rubik's cube, layer by layer in seven steps", 12), ("Chapter 3: the Pyraminx", "the pyramid, in four steps", 22),
+                 ("Chapter 4: the mirror cube", "solved by shape instead of colour", 28), ("Chapter 5: the 4×4 cube", "build centres, pair edges, finish like a 3×3", 31),
+                 ("Chapter 6: the Megaminx", "twelve faces, nine steps", 36), ("Puzzle Passport, quick-reference cards and practice log", "for tracking progress and practising every day", 44)]
+
+def page_book():
+    pages = "".join(f'<figure><a href="img/book-p{n:02d}.jpg" target="_blank" rel="noopener"><img src="img/book-p{n:02d}.jpg" alt="Preview of page {n}: {E(c)}" loading="lazy" width="935" height="1210"></a><figcaption>Page {n} · {c}</figcaption></figure>'
+                    for n, c in BOOK_PREVIEW[1:])
+    toc = "".join(f'<li><span class="pg">p. {pg}</span><b>{t}</b><br><span class="muted">{d}</span></li>' for t, d, pg in BOOK_CONTENTS)
+    radio = lambda name, vals: "".join(f'<label class="opt"><input type="radio" name="{name}" value="{E(v)}"{" required" if i == 0 else ""}><span>{v}</span></label>' for i, v in enumerate(vals))
+    form = f"""<form class="cube-form" name="book-request" method="POST" action="rubiks-cube-thanks.html" data-netlify="true" netlify-honeypot="company">
+<input type="hidden" name="form-name" value="book-request"><p class="hp" hidden><label>Leave this empty <input name="company"></label></p>
+<fieldset><legend>About you</legend><div class="f-row"><div class="f"><label for="br-name">Name</label><input type="text" id="br-name" name="name" autocomplete="name" required></div>
+<div class="f"><label for="br-email">Email</label><input type="email" id="br-email" name="email" autocomplete="email" required></div></div></fieldset>
+<fieldset><legend>Who is the book for?</legend><div class="opts">{radio("for", ["My child or family", "A class, school or club", "Myself"])}</div></fieldset>
+<fieldset><legend>Anything else?</legend><div class="f"><label for="br-msg">Message</label><textarea id="br-msg" name="message" rows="4" placeholder="For example, the age of the reader, or how many copies a class needs."></textarea></div></fieldset>
+<button class="btn pri" type="submit">Request the full book</button></form>"""
+    return f"""<div class="page-hero cube-hero"><div class="wrap cube-hero-grid"><div><span class="tag">Puzzle Corner · New book</span><h1>Twist, Turn, Solve! A puzzle cube book for kids</h1>
+<p>A 52-page, step-by-step guide by Dr. Jude A. Okolie, inspired by his son Pete. It teaches six puzzles in order, the 2×2, 3×3, Pyraminx, mirror cube, 4×4 and Megaminx, one small step at a time, with every move shown in pictures.</p>
+<div class="btns" style="margin-top:24px"><a class="btn pri" href="#full-book">Request the full book</a><a class="btn" href="#look-inside">Look inside</a></div>{subnav("rubiks-cube-book.html")}</div>
+<div class="book-cover"><img src="img/book-p01.jpg" alt="Front cover of Twist, Turn, Solve! A Puzzle Cube Book for Kids, by Dr. Jude A. Okolie, inspired by Pete" width="935" height="1210"></div></div></div>
+<section><div class="wrap cols" style="align-items:start"><div><span class="tag">About the book</span><h2>Why this book?</h2>
+<p class="muted">Dr. Okolie first picked up a Rubik's cube to teach his kids, and he could not solve it. As a chemical engineer used to solving a process one unit operation at a time, he learned to solve the cube the same way: one layer at a time, with a few tested algorithms. Learning together built memory skills and a deep connection with his 7-year-old son Pete, who can now solve the 2×2, the 3×3 and the mirror cube. The book shares that same step-by-step method.</p>
+<p class="muted">It is written for readers aged 7 to 10, and works just as well for 10 to 13. Grown-ups solving alongside their kids will find it useful too.</p>
+<ul class="list"><li><b>Every move has a picture.</b><br><span class="muted">Each algorithm shows the puzzle before and after, with arrows for the turns.</span></li>
+<li><b>Every step has a goal.</b><br><span class="muted">A goal picture, a "you are done when" check and a "Stuck?" box with the fix.</span></li>
+<li><b>Built to practise.</b><br><span class="muted">A Puzzle Passport, quick-reference cards and a practice log at the back.</span></li></ul></div>
+<div><span class="tag">What's inside</span><h2>Contents</h2><ul class="list book-toc">{toc}</ul></div></div></section>
+<section class="tint" id="look-inside"><div class="wrap"><span class="tag">Look inside</span><h2>Preview pages</h2><p class="lede">Here are {len(BOOK_PREVIEW)} of the book's 52 pages. Tap a page to see it larger.</p>
+<div class="book-pages">{pages}</div></div></section>
+<section id="full-book"><div class="wrap cols" style="align-items:start"><div><span class="tag">Get the book</span><h2>Want the full book?</h2>
+<p class="muted">The full book is available from Dr. Okolie. Fill in the form, or email him at <a href="mailto:jude.okolie@bucknell.edu">jude.okolie@bucknell.edu</a>, and he will get back to you.</p>
+<p class="muted">Practise while you read: every puzzle in the book is also in the free <a href="cube-app/">Cube Lab 3D app</a>.</p>
+<p class="muted" style="font-size:13px">© Dr. Jude A. Okolie. All rights reserved. Jude's Thinking Steps is a trademark of its author. Rubik's Cube® is a registered trademark of Rubik's Brand Ltd.; this book is independent and is not affiliated with or endorsed by them.</p></div>{form}</div></section>"""
+
 PAGES = [
     ("rubiks-cube.html", "Puzzle Corner · SETD Research Group", "Dr. Jude Okolie's puzzle corner: free beginner tutorials for the 2x2, 3x3, Pyraminx, mirror cube, 4x4, Megaminx and Helicopter cube.", page_landing),
     ("rubiks-cube-2x2.html", "How to Solve a 2x2 Cube · SETD Research Group", "Step-by-step beginner tutorial for the 2x2 pocket cube.", page_2x2),
@@ -695,6 +735,7 @@ PAGES = [
     ("rubiks-cube-4x4.html", "How to Solve a 4x4 Cube · SETD Research Group", "Beginner reduction method for the 4x4 cube, including parity fixes.", page_4x4),
     ("rubiks-cube-megaminx.html", "How to Solve the Megaminx · SETD Research Group", "Beginner layer-by-layer tutorial for the Megaminx (12-sided puzzle).", page_megaminx),
     ("rubiks-cube-helicopter.html", "How to Solve the Helicopter Cube · SETD Research Group", "Beginner tutorial for the Helicopter cube: corners first, then centres.", page_helicopter),
+    ("rubiks-cube-book.html", "Twist, Turn, Solve! A Puzzle Cube Book for Kids · SETD Research Group", "Preview of Twist, Turn, Solve!, Dr. Jude Okolie's step-by-step puzzle cube book for kids: 2x2, 3x3, Pyraminx, mirror cube, 4x4 and Megaminx.", page_book),
     ("rubiks-cube-request.html", "Request a Puzzle Tutorial · SETD Research Group", "Request a personalised Rubik's cube tutorial or a practice cube from Dr. Jude Okolie.", page_request),
     ("rubiks-cube-thanks.html", "Thank You · SETD Research Group", "Your Rubik's cube tutorial request was sent.", page_thanks),
 ]
