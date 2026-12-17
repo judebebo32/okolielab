@@ -11,7 +11,10 @@ E = html.escape
 
 EMAIL = "jude.okolie@bucknell.edu"
 LINKS = [("Google Scholar","https://scholar.google.com/citations?user=G-_iMkoAAAAJ&hl=en&oi=ao"),("ORCID","https://orcid.org/0000-0001-7506-551X"),("LinkedIn","https://www.linkedin.com/in/judeaokolie/"),("ResearchGate","https://www.researchgate.net/profile/Jude-Okolie")]
-NAV = [("index.html","Home"),("research.html","Research"),("people.html","People"),("facilities.html","Facilities"),("publications.html","Publications"),("teaching.html","Teaching"),("courseware.html","Open Courseware"),("outreach.html","Outreach"),("lab-hub.html","Lab Hub"),("rubiks-cube.html","Puzzle Corner"),("news.html","News"),("about.html","About &amp; Contact"),("student-hiring.html","Student Hiring")]
+# Student Hiring is hidden for now. Set SHOW_HIRING = True to put the page, its menu link and its buttons back.
+SHOW_HIRING = False
+
+NAV = [("index.html","Home"),("research.html","Research"),("people.html","People"),("facilities.html","Facilities"),("publications.html","Publications"),("teaching.html","Teaching"),("courseware.html","Open Courseware"),("outreach.html","Outreach"),("lab-hub.html","Lab Hub"),("rubiks-cube.html","Puzzle Corner"),("news.html","News"),("about.html","About &amp; Contact")] + ([("student-hiring.html","Student Hiring")] if SHOW_HIRING else [])
 
 def ext(t,u,cls=""):
     c=f' class="{cls}"' if cls else ""
@@ -333,7 +336,7 @@ def build():
 <section class="tint"><div class="wrap"><span class="tag">Facilities</span><h2>Laboratory facilities</h2><p class="lede">High-pressure reactors, thermochemical conversion systems and materials characterization in the SETD laboratory.</p><div class="fac">{fac}</div><p style="margin-top:32px"><a class="btn" href="facilities.html">All laboratory resources</a></p></div></section>
 <section><div class="wrap"><span class="tag">Books</span><h2>Books</h2><p class="lede">Edited volumes and textbooks on biofuels, hydrogen, carbon materials, machine learning and hands-on learning.</p><div class="books">{books}</div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="cols" style="align-items:center;background:#173F35;color:#E6EFEA;border-radius:18px;padding:36px 40px;gap:36px"><div><span class="tag" style="color:#F2B279">Free &amp; open source</span><h2 style="color:#fff;margin-top:6px">Research Lab Hub</h2><p style="color:#CFE0D8">A free lab-management app built by Dr. Okolie and shared with every research group: protocols with PI review, a shared lab inventory, team activity and a private tenure &amp; promotion record.</p><p><a class="btn pri" href="lab-hub.html">Learn more →</a> <a class="btn" style="background:#fff;color:#173F35" href="https://okolielab-hub.netlify.app" target="_blank" rel="noopener">Open the app</a></p></div><a href="lab-hub.html"><img src="img/labhub-dashboard.jpg" alt="Research Lab Hub dashboard (sample data)" style="width:100%;border-radius:12px"></a></div></div></section>
-<section style="padding-top:0"><div class="wrap"><div class="join"><div><h2>Join the group</h2><p>“I don't turn students away because research is mostly about having a space to explore. All they need to work with me is interest, passion and discipline.” We welcome undergraduate and graduate students and collaborators interested in waste valorization, hydrogen, carbon capture and process modelling.</p></div><div class="btns"><a class="btn pri" href="student-hiring.html">Open MSc &amp; PhD positions</a><a class="btn" href="mailto:{EMAIL}">{EMAIL}</a></div></div></div></section>"""
+<section style="padding-top:0"><div class="wrap"><div class="join"><div><h2>Join the group</h2><p>“I don't turn students away because research is mostly about having a space to explore. All they need to work with me is interest, passion and discipline.” We welcome undergraduate and graduate students and collaborators interested in waste valorization, hydrogen, carbon capture and process modelling.</p></div><div class="btns">{'<a class="btn pri" href="student-hiring.html">Open MSc &amp; PhD positions</a>' if SHOW_HIRING else f'<a class="btn pri" href="mailto:{EMAIL}?subject=SETD%20research%20inquiry">Email Dr. Okolie</a>'}<a class="btn" href="mailto:{EMAIL}">{EMAIL}</a></div></div></div></section>"""
     page("index.html","SETD Research Group · Dr. Jude A. Okolie","Sustainable Energy Transition and Decarbonization (SETD) research group led by Dr. Jude A. Okolie, Chemical Engineering, Bucknell University.",home)
 
     # RESEARCH
@@ -507,7 +510,7 @@ def build():
 <h2 style="margin-top:36px">Service</h2><ul class="list"><li>Guest Editor, <em>Fermentation</em></li><li>Reviewer for ACS, Elsevier, RSC, Springer Nature and Wiley journals</li></ul>
 <h2 style="margin-top:36px">Profiles</h2><div class="chips">{"".join(ext(t,u,"chip") for t,u in LINKS)}</div></div></div></section>"""
     about+=f"""<section id="contact" style="background:var(--tint)"><div class="wrap cols"><div><span class="tag">Contact</span><h2>Dr. Jude A. Okolie</h2><ul class="list"><li><b>Email</b><br><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><b>Address</b><br>Department of Chemical Engineering, Bucknell University<br>One Dent Drive, Lewisburg, PA 17837</li></ul><div class="chips" style="margin-top:24px">{"".join(ext(t,u,"chip") for t,u in LINKS)}</div></div>
-<div class="callout"><span class="tag">Join us</span><h2 style="font-size:clamp(26px,3vw,36px)">Interested in joining SETD?</h2><p class="muted">We welcome inquiries from Bucknell undergraduates looking for research experience, prospective graduate students and postdocs, and industry and academic collaborators. Send a short note on your research interests along with your CV.</p><div class="btns"><a class="btn pri" href="mailto:{EMAIL}?subject=SETD%20research%20inquiry">Email Dr. Okolie</a><a class="btn" href="student-hiring.html">Open MSc &amp; PhD positions</a></div></div></div></section>"""
+<div class="callout"><span class="tag">Join us</span><h2 style="font-size:clamp(26px,3vw,36px)">Interested in joining SETD?</h2><p class="muted">We welcome inquiries from Bucknell undergraduates looking for research experience, prospective graduate students and postdocs, and industry and academic collaborators. Send a short note on your research interests along with your CV.</p><div class="btns"><a class="btn pri" href="mailto:{EMAIL}?subject=SETD%20research%20inquiry">Email Dr. Okolie</a>{'<a class="btn" href="student-hiring.html">Open MSc &amp; PhD positions</a>' if SHOW_HIRING else ""}</div></div></div></section>"""
     page("about.html","About Dr. Jude A. Okolie · SETD Research Group","Biography, education and experience of Dr. Jude A. Okolie.",about)
 
     # CONTACT
@@ -516,7 +519,11 @@ def build():
     build_cube_pages(page)
 
     page("lab-hub.html","Research Lab Hub · Free, open-source lab management · SETD Research Group","Research Lab Hub: a free, open-source platform for research groups to manage protocols with PI review, lab inventory, team activity and tenure records. Built by Dr. Jude Okolie.",labhub_body())
-    page("student-hiring.html","Student Hiring · Graduate Research Assistants (MSc/PhD) · SETD Research Group","Fully funded MSc and PhD research assistant positions with the SETD group in collaboration with McGill University: critical mineral recovery from spent lithium batteries and rare earth recovery.",hiring_body(EMAIL))
+    if not SHOW_HIRING:
+        # While hidden, the old address sends visitors to the contact section instead of the positions page.
+        (OUT/"student-hiring.html").write_text('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SETD Research Group</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=about.html#contact"></head><body><p><a href="about.html#contact">Contact Dr. Okolie</a></p></body></html>',encoding="utf-8")
+    else:
+      page("student-hiring.html","Student Hiring · Graduate Research Assistants (MSc/PhD) · SETD Research Group","Fully funded MSc and PhD research assistant positions with the SETD group in collaboration with McGill University: critical mineral recovery from spent lithium batteries and rare earth recovery.",hiring_body(EMAIL))
 
 
 def build_cube_app():
